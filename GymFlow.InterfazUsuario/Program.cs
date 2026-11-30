@@ -41,6 +41,7 @@ namespace GymFlow.InterfazUsuario
             servicios.AddScoped<IGrupoRepositorio, GrupoRepositorio>();
             servicios.AddScoped<IAccionRepositorio, AccionRepositorio>();
             servicios.AddScoped<IAuditoriaRepositorio, AuditoriaRepositorio>();
+            servicios.AddScoped<IReporteRepositorio, ReporteRepositorio>();
             servicios.AddScoped<IRespaldoRepositorio>(_ => new RespaldoRepositorio(ConfiguracionBD.CadenaConexion));
             servicios.AddScoped<ITransaccionBD, TransaccionBD>();
 
@@ -57,6 +58,7 @@ namespace GymFlow.InterfazUsuario
             servicios.AddScoped<GrupoServicio>();
             servicios.AddScoped<CuotaServicio>();
             servicios.AddScoped<AuditoriaServicio>();
+            servicios.AddScoped<ReporteServicio>();
             servicios.AddScoped<RespaldoServicio>();
             servicios.AddScoped<InicializadorDatosServicio>();
 
@@ -78,6 +80,8 @@ namespace GymFlow.InterfazUsuario
             servicios.AddTransient<FrmPrecioCuota>();
             servicios.AddTransient<FrmCambiarClave>();
             servicios.AddTransient<FrmAuditoria>();
+            servicios.AddTransient<FrmReporteFinanciero>();
+            servicios.AddTransient<FrmReporteOcupacion>();
             servicios.AddTransient<FrmRespaldo>();
 
             ServiceProviderOptions opciones = new ServiceProviderOptions();

@@ -1118,4 +1118,180 @@ namespace GymFlow.Tests
             CantidadRestauraciones++;
         }
     }
+
+    public class ReporteRepositorioEnMemoria : IReporteRepositorio
+    {
+        private readonly DatosEnMemoria _datos;
+
+        public int LlamadasObtenerUltimaCuota { get; private set; }
+        public int LlamadasObtenerTotalesMovimientos { get; private set; }
+
+        public ReporteRepositorioEnMemoria(DatosEnMemoria datos)
+        {
+            _datos = datos;
+        }
+
+        public List<MovimientoFinancieroConsulta> ObtenerMovimientosFinancieros(DateTime desde, DateTime hasta)
+        {
+            DateTime inicio = desde.Date;
+            DateTime finExclusivo = hasta.Date.AddDays(1);
+
+            return _datos.Movimientos
+                .Where(m => m.Fecha >= inicio && m.Fecha < finExclusivo)
+                .Select(m =>
+                {
+                    TipoMovimiento tipo = m.TipoMovimiento
+                        ?? _datos.Tipos.FirstOrDefault(t => t.Id == m.TipoMovimientoId);
+                    Comprobante comprobante = m.Comprobante
+                        ?? _datos.Comprobantes.FirstOrDefault(c => c.Id == m.ComprobanteId);
+
+                    string tipoComprobante = comprobante is NotaVenta ? TiposComprobanteReporte.NotaVenta
+                        : comprobante is ReciboPago ? TiposComprobanteReporte.ReciboPago
+                        : comprobante is NotaCredito ? TiposComprobanteReporte.NotaCredito
+                        : comprobante is AjusteCuenta ? TiposComprobanteReporte.AjusteCuenta
+                        : string.Empty;
+
+                    string metodoPago = comprobante is ReciboPago recibo ? recibo.MetodoPago : null;
+                    int? empleadoId = comprobante is ReciboPago rp
+                        ? (int?)rp.EmpleadoId
+                        : (comprobante is AjusteCuenta aj ? (int?)aj.EmpleadoId : null);
+
+                    return new MovimientoFinancieroConsulta
+                    {
+                        Fecha = m.Fecha,
+                        Importe = m.Importe,
+                        TipoMovimientoNombre = tipo?.Nombre,
+                        TipoComprobante = tipoComprobante,
+                        MetodoPago = metodoPago,
+                        EmpleadoId = empleadoId
+                    };
+                })
+                .ToList();
+        }
+
+        public List<ActividadConsulta> ObtenerActividades()
+        {
+            return _datos.Actividades
+                .OrderBy(a => a.Nombre)
+                .ThenBy(a => a.Id)
+                .Select(a => new ActividadConsulta
+                {
+                    ActividadId = a.Id,
+                    Nombre = a.Nombre,
+                    CapacidadMaxima = a.CapacidadMaxima
+                })
+                .ToList();
+        }
+
+        public List<InscripcionClienteConsulta> ObtenerInscripcionesConCliente()
+        {
+            return _datos.Inscripciones
+                .Join(
+                    _datos.Clientes,
+                    i => i.ClienteId,
+                    c => c.Id,
+                    (i, c) => new InscripcionClienteConsulta
+                    {
+                        ActividadId = i.ActividadId,
+                        ClienteId = i.ClienteId,
+                        Dni = c.Dni,
+                        Nombre = c.Nombre,
+                        Apellido = c.Apellido
+                    })
+                .ToList();
+        }
+
+        public List<UltimaCuotaClienteConsulta> ObtenerUltimaCuotaPorClientes(IEnumerable<int> clienteIds)
+        {
+            LlamadasObtenerUltimaCuota++;
+
+            List<int> ids = clienteIds == null
+                ? new List<int>()
+                : clienteIds.Distinct().ToList();
+
+            if (ids.Count == 0)
+            {
+                return new List<UltimaCuotaClienteConsulta>();
+            }
+
+            return _datos.CuotasCliente
+                .Where(cc => ids.Contains(cc.ClienteId))
+                .GroupBy(cc => cc.ClienteId)
+                .Select(g => g
+                    .OrderByDescending(cc => cc.Id)
+                    .Select(cc => new UltimaCuotaClienteConsulta
+                    {
+                        ClienteId = cc.ClienteId,
+                        CuotaClienteId = cc.Id,
+                        FechaVencimiento = cc.FechaVencimiento
+                    })
+                    .First())
+                .ToList();
+        }
+
+        public List<SaldoPorTipoMovimientoConsulta> ObtenerTotalesMovimientosPorClientes(IEnumerable<int> clienteIds)
+        {
+            LlamadasObtenerTotalesMovimientos++;
+
+            List<int> ids = clienteIds == null
+                ? new List<int>()
+                : clienteIds.Distinct().ToList();
+
+            if (ids.Count == 0)
+            {
+                return new List<SaldoPorTipoMovimientoConsulta>();
+            }
+
+            return (from m in _datos.Movimientos
+                    join cc in _datos.Cuentas on m.CuentaCorrienteId equals cc.Id
+                    where ids.Contains(cc.ClienteId)
+                    let tipoNombre = (m.TipoMovimiento ?? _datos.Tipos.FirstOrDefault(t => t.Id == m.TipoMovimientoId))?.Nombre
+                    group m by new { cc.ClienteId, TipoMovimientoNombre = tipoNombre } into g
+                    select new SaldoPorTipoMovimientoConsulta
+                    {
+                        ClienteId = g.Key.ClienteId,
+                        TipoMovimientoNombre = g.Key.TipoMovimientoNombre,
+                        ImporteTotal = g.Sum(x => x.Importe)
+                    })
+                    .ToList();
+        }
+
+        public List<string> ObtenerMetodosPagoDisponibles()
+        {
+            return _datos.Comprobantes
+                .OfType<ReciboPago>()
+                .Where(r => !string.IsNullOrEmpty(r.MetodoPago))
+                .Select(r => r.MetodoPago)
+                .Distinct()
+                .OrderBy(m => m)
+                .ToList();
+        }
+
+        public List<EmpleadoFiltroConsulta> ObtenerEmpleadosParaFiltro()
+        {
+            return _datos.Empleados
+                .OrderBy(e => e.Apellido)
+                .ThenBy(e => e.Nombre)
+                .ThenBy(e => e.Id)
+                .Select(e => new EmpleadoFiltroConsulta
+                {
+                    EmpleadoId = e.Id,
+                    NombreCompleto = FormatearNombreCompleto(e.Apellido, e.Nombre)
+                })
+                .ToList();
+        }
+
+        private static string FormatearNombreCompleto(string apellido, string nombre)
+        {
+            string ape = (apellido ?? string.Empty).Trim();
+            string nom = (nombre ?? string.Empty).Trim();
+
+            if (ape.Length > 0 && nom.Length > 0)
+            {
+                return ape + ", " + nom;
+            }
+
+            return ape.Length > 0 ? ape : nom;
+        }
+    }
 }

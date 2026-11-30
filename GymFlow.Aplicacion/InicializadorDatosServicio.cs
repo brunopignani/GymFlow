@@ -56,6 +56,13 @@ namespace GymFlow.Aplicacion
                     ("Auditoría", CodigosPermiso.AuditoriaVer, "Consultar auditoría del sistema"),
                     ("Resguardo y restauración", CodigosPermiso.RespaldoGestionar, "Generar resguardos y restaurar base de datos")
                 }
+            ),
+            (
+                "Reportes",
+                new[]
+                {
+                    ("Reportes de gestión", CodigosPermiso.ReportesVer, "Consultar reportes de gestión")
+                }
             )
         };
 

@@ -41,12 +41,12 @@ namespace GymFlow.Tests
             Assert.AreEqual(CuotaServicio.NombreCuotaMensual, mensual.Nombre);
             Assert.AreEqual(15000m, mensual.Precio);
 
-            // Módulos, formularios y 15 acciones
+            // Módulos, formularios y 16 acciones
             CollectionAssert.AreEquivalent(
-                new[] { "Mostrador", "Gestión", "Finanzas", "Seguridad" },
+                new[] { "Mostrador", "Gestión", "Finanzas", "Seguridad", "Reportes" },
                 datos.Modulos.Select(m => m.Nombre).ToList());
-            Assert.AreEqual(15, datos.Formularios.Count);
-            Assert.AreEqual(15, datos.Acciones.Count);
+            Assert.AreEqual(16, datos.Formularios.Count);
+            Assert.AreEqual(16, datos.Acciones.Count);
 
             string[] todosLosCodigos =
             {
@@ -64,7 +64,8 @@ namespace GymFlow.Tests
                 CodigosPermiso.GruposGestionar,
                 CodigosPermiso.CuotaEditarPrecio,
                 CodigosPermiso.AuditoriaVer,
-                CodigosPermiso.RespaldoGestionar
+                CodigosPermiso.RespaldoGestionar,
+                CodigosPermiso.ReportesVer
             };
             CollectionAssert.AreEquivalent(todosLosCodigos, datos.Acciones.Select(a => a.Codigo).ToList());
 
@@ -106,11 +107,11 @@ namespace GymFlow.Tests
 
             Assert.AreEqual(2, datos.Tipos.Count);
             Assert.AreEqual(1, datos.Cuotas.Count);
-            Assert.AreEqual(4, datos.Modulos.Count);
-            Assert.AreEqual(15, datos.Formularios.Count);
-            Assert.AreEqual(15, datos.Acciones.Count);
+            Assert.AreEqual(5, datos.Modulos.Count);
+            Assert.AreEqual(16, datos.Formularios.Count);
+            Assert.AreEqual(16, datos.Acciones.Count);
             Assert.AreEqual(2, datos.Grupos.Count);
-            Assert.AreEqual(15, datos.Grupos.Single(g => g.Nombre == NombresGrupo.Administrador).Acciones.Count);
+            Assert.AreEqual(16, datos.Grupos.Single(g => g.Nombre == NombresGrupo.Administrador).Acciones.Count);
             Assert.AreEqual(8, datos.Grupos.Single(g => g.Nombre == NombresGrupo.Recepcionista).Acciones.Count);
         }
 
@@ -144,8 +145,44 @@ namespace GymFlow.Tests
             Assert.AreEqual(EstadosGrupo.Inactivo, recepcionista.Estado);
             Assert.AreEqual(7, recepcionista.Acciones.Count);
             Assert.IsFalse(recepcionista.Acciones.Any(a => a.Codigo == CodigosPermiso.MorososBaja));
-            Assert.AreEqual(14, administrador.Acciones.Count);
+            Assert.AreEqual(15, administrador.Acciones.Count);
             Assert.IsFalse(administrador.Acciones.Any(a => a.Codigo == CodigosPermiso.AutoingresoUsar));
+        }
+
+        [TestMethod]
+        public void Inicializar_AccionReportesNueva_SeAsignaAAdministradorSoloAlCrearseYRespetaQuitaManual()
+        {
+            DatosEnMemoria datos = new DatosEnMemoria();
+            InicializadorDatosServicio servicio = CrearServicio(datos);
+
+            // Base ya existente con grupo Administrador previo sin el módulo Reportes ni REPORTES_VER
+            datos.Grupos.Add(new Grupo
+            {
+                Id = 1,
+                Nombre = NombresGrupo.Administrador,
+                Descripcion = "Acceso completo al sistema",
+                Estado = EstadosGrupo.Activo
+            });
+
+            servicio.Inicializar();
+
+            Grupo administrador = datos.Grupos.Single(g => g.Nombre == NombresGrupo.Administrador);
+            Accion accionReportes = administrador.Acciones.SingleOrDefault(a => a.Codigo == CodigosPermiso.ReportesVer);
+            Assert.IsNotNull(accionReportes);
+            Assert.AreEqual("Consultar reportes de gestión", accionReportes.Nombre);
+
+            Modulo moduloReportes = datos.Modulos.Single(m => m.Nombre == "Reportes");
+            Formulario formReportes = datos.Formularios.Single(f => f.ModuloId == moduloReportes.Id);
+            Assert.AreEqual("Reportes de gestión", formReportes.Nombre);
+
+            // Quita manual posterior del permiso REPORTES_VER al grupo Administrador
+            administrador.Acciones.Remove(accionReportes);
+
+            // Al re-ejecutar, la acción ya existe y no debe volver a reasignarse
+            servicio.Inicializar();
+
+            Assert.IsFalse(administrador.Acciones.Any(a => a.Codigo == CodigosPermiso.ReportesVer));
+            Assert.AreEqual(1, datos.Acciones.Count(a => a.Codigo == CodigosPermiso.ReportesVer));
         }
     }
 }

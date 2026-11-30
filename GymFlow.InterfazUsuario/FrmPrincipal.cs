@@ -22,6 +22,7 @@ namespace GymFlow.InterfazUsuario
         private ToolStripMenuItem menuGestion;
         private ToolStripMenuItem menuFinanzas;
         private ToolStripMenuItem menuProcesosMasivos;
+        private ToolStripMenuItem menuReportes;
         private ToolStripMenuItem menuSeguridad;
         private Label lblBienvenida;
         private Label lblSinPermisos;
@@ -63,6 +64,10 @@ namespace GymFlow.InterfazUsuario
             this.menuFinanzas.DropDownItems.Add(CrearItem("Ajuste de cuenta", new EventHandler(this.itemAjusteCuenta_Click), CodigosPermiso.AjusteCuentaRegistrar));
             this.menuFinanzas.DropDownItems.Add(this.menuProcesosMasivos);
 
+            this.menuReportes = new ToolStripMenuItem("Reportes");
+            this.menuReportes.DropDownItems.Add(CrearItem("Reporte financiero", new EventHandler(this.itemReporteFinanciero_Click), CodigosPermiso.ReportesVer));
+            this.menuReportes.DropDownItems.Add(CrearItem("Ocupación y morosidad", new EventHandler(this.itemReporteOcupacion_Click), CodigosPermiso.ReportesVer));
+
             this.menuSeguridad = new ToolStripMenuItem("Seguridad");
             this.menuSeguridad.DropDownItems.Add(CrearItem("Gestionar usuarios", new EventHandler(this.itemUsuarios_Click), CodigosPermiso.UsuariosGestionar));
             this.menuSeguridad.DropDownItems.Add(CrearItem("Gestionar grupos", new EventHandler(this.itemGrupos_Click), CodigosPermiso.GruposGestionar));
@@ -74,6 +79,7 @@ namespace GymFlow.InterfazUsuario
             this.menuPrincipal.Items.Add(this.menuMostrador);
             this.menuPrincipal.Items.Add(this.menuGestion);
             this.menuPrincipal.Items.Add(this.menuFinanzas);
+            this.menuPrincipal.Items.Add(this.menuReportes);
             this.menuPrincipal.Items.Add(this.menuSeguridad);
 
             this.lblBienvenida.Location = new Point(30, 60);
@@ -162,6 +168,7 @@ namespace GymFlow.InterfazUsuario
             ActualizarVisibilidadContenedor(this.menuMostrador);
             ActualizarVisibilidadContenedor(this.menuGestion);
             ActualizarVisibilidadContenedor(this.menuFinanzas);
+            ActualizarVisibilidadContenedor(this.menuReportes);
             ActualizarVisibilidadContenedor(this.menuSeguridad);
 
             this.lblSinPermisos.Visible = SesionActual.Instancia.Permisos.Count == 0;
@@ -251,6 +258,16 @@ namespace GymFlow.InterfazUsuario
         private void itemAuditoria_Click(object sender, EventArgs e)
         {
             Abrir<FrmAuditoria>();
+        }
+
+        private void itemReporteFinanciero_Click(object sender, EventArgs e)
+        {
+            Abrir<FrmReporteFinanciero>();
+        }
+
+        private void itemReporteOcupacion_Click(object sender, EventArgs e)
+        {
+            Abrir<FrmReporteOcupacion>();
         }
 
         private void itemRespaldo_Click(object sender, EventArgs e)
