@@ -1,10 +1,17 @@
-USE [GymFlowDB];
+USE [GymFlowDB_Pruebas];
 GO
 
-ALTER DATABASE [GymFlowDB]
+ALTER DATABASE [GymFlowDB_Pruebas]
 SET RECOVERY SIMPLE;
 GO
 
--- Reduce el archivo de log lógico real de GymFlowDB a 1 MB.
-DBCC SHRINKFILE (N'GymFlowDB_log', 1);
+DECLARE @logFileName sysname;
+SELECT TOP (1) @logFileName = name
+FROM sys.database_files
+WHERE type = 1;
+
+IF @logFileName IS NOT NULL
+BEGIN
+    DBCC SHRINKFILE (@logFileName, 1);
+END
 GO
