@@ -772,6 +772,135 @@ namespace GymFlow.Tests
             Assert.AreEqual(MotivoBloqueoCobro.SaldoAFavorCubreCuota, resumen.MotivoBloqueo);
         }
 
+        [TestMethod]
+        public void ObtenerResumenCobro_CuotaVencidaConNotaVentaContabilizadaYSaldoCero_ExigePrecioCuotaYPermiteCobro()
+        {
+            DatosEnMemoria datos = DatosEnMemoria.CrearBase();
+            datos.AgregarMovimiento(100, "DEBITO", 1000m, CrearNotaVentaDelPeriodo(datos, 1000m));
+            datos.AgregarMovimiento(100, "CREDITO", 1000m, new ReciboPago
+            {
+                Numero = "RP-00000001",
+                FechaEmision = DateTime.Today.AddDays(-10),
+                Total = 1000m
+            });
+
+            ResumenCobro resumen = CrearServicio(datos).ObtenerResumenCobro(1);
+
+            Assert.AreEqual(EstadosCliente.Vencido, resumen.EstadoCuota);
+            Assert.IsTrue(resumen.NotaVentaContabilizada);
+            Assert.AreEqual(0m, resumen.Saldo);
+            Assert.AreEqual(1000m, resumen.MinimoExigible);
+            Assert.IsTrue(resumen.PermiteRegistrarCobro);
+            Assert.AreEqual(MotivoBloqueoCobro.Ninguno, resumen.MotivoBloqueo);
+        }
+
+        [TestMethod]
+        public void RegistrarCobro_CuotaVencidaConNotaVentaContabilizadaYSaldoCero_EmiteNotaVentaPeriodoSiguienteReciboYActivaCuota()
+        {
+            DatosEnMemoria datos = DatosEnMemoria.CrearBase();
+            DateTime periodoActual = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            DateTime periodoSiguiente = periodoActual.AddMonths(1);
+            datos.AgregarMovimiento(100, "DEBITO", 1000m, CrearNotaVentaDelPeriodo(datos, 1000m));
+            datos.AgregarMovimiento(100, "CREDITO", 1000m, new ReciboPago
+            {
+                Numero = "RP-00000001",
+                FechaEmision = DateTime.Today.AddDays(-10),
+                Total = 1000m
+            });
+            CobroServicio servicio = CrearServicio(datos);
+
+            bool resultado = servicio.RegistrarCobro(1, 10, 1000m, "Efectivo");
+
+            Assert.IsTrue(resultado);
+            Assert.AreEqual(2, datos.Comprobantes.OfType<NotaVenta>().Count());
+            NotaVenta nuevaNota = datos.Comprobantes.OfType<NotaVenta>().Single(nv => nv.Periodo == periodoSiguiente);
+            Assert.AreEqual(DateTime.Today, nuevaNota.FechaEmision);
+            Assert.AreEqual(1000m, nuevaNota.Total);
+            Assert.AreEqual(2, datos.Comprobantes.OfType<ReciboPago>().Count());
+            Assert.AreEqual(4, datos.Movimientos.Count);
+            Assert.AreEqual(0m, servicio.ObtenerResumenCobro(1).Saldo);
+            Assert.AreEqual(DateTime.Today.AddDays(30), datos.CuotasCliente[0].FechaVencimiento);
+            Assert.AreEqual(EstadosCliente.Activo, datos.CuotasCliente[0].Estado);
+            Assert.AreEqual(1, datos.Confirmadas);
+            Assert.AreEqual(0, datos.Revertidas);
+        }
+
+        [TestMethod]
+        public void RegistrarCobro_CuotaVencidaConNotaVentaContabilizadaYSaldoAFavorParcial_CobraDiferenciaYDejaSaldoCero()
+        {
+            DatosEnMemoria datos = DatosEnMemoria.CrearBase();
+            datos.AgregarMovimiento(100, "DEBITO", 1000m, CrearNotaVentaDelPeriodo(datos, 1000m));
+            datos.AgregarMovimiento(100, "CREDITO", 1400m, new ReciboPago
+            {
+                Numero = "RP-00000001",
+                FechaEmision = DateTime.Today.AddDays(-10),
+                Total = 1400m
+            });
+            CobroServicio servicio = CrearServicio(datos);
+
+            ResumenCobro resumen = servicio.ObtenerResumenCobro(1);
+            Assert.AreEqual(-400m, resumen.Saldo);
+            Assert.AreEqual(600m, resumen.MinimoExigible);
+            Assert.IsTrue(resumen.PermiteRegistrarCobro);
+
+            Assert.IsTrue(servicio.RegistrarCobro(1, 10, 600m, "Efectivo"));
+            Assert.AreEqual(0m, servicio.ObtenerResumenCobro(1).Saldo);
+            Assert.AreEqual(2, datos.Comprobantes.OfType<NotaVenta>().Count());
+            Assert.AreEqual(EstadosCliente.Activo, datos.CuotasCliente[0].Estado);
+            Assert.AreEqual(DateTime.Today.AddDays(30), datos.CuotasCliente[0].FechaVencimiento);
+        }
+
+        [TestMethod]
+        public void ObtenerResumenCobro_CuotaVencidaConNotaVentaContabilizadaYSaldoAFavorSuficiente_BloqueaPorSaldoAFavor()
+        {
+            DatosEnMemoria datos = DatosEnMemoria.CrearBase();
+            datos.AgregarMovimiento(100, "DEBITO", 1000m, CrearNotaVentaDelPeriodo(datos, 1000m));
+            datos.AgregarMovimiento(100, "CREDITO", 2000m, new ReciboPago
+            {
+                Numero = "RP-00000001",
+                FechaEmision = DateTime.Today.AddDays(-10),
+                Total = 2000m
+            });
+
+            ResumenCobro resumen = CrearServicio(datos).ObtenerResumenCobro(1);
+
+            Assert.AreEqual(-1000m, resumen.Saldo);
+            Assert.AreEqual(0m, resumen.MinimoExigible);
+            Assert.IsFalse(resumen.PermiteRegistrarCobro);
+            Assert.AreEqual(MotivoBloqueoCobro.SaldoAFavorCubreCuota, resumen.MotivoBloqueo);
+        }
+
+        [TestMethod]
+        public void RegistrarCobro_CuotaVencidaConSiguientePeriodoYaOcupado_UsaElPrimerPeriodoLibre()
+        {
+            DatosEnMemoria datos = DatosEnMemoria.CrearBase();
+            DateTime periodoActual = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            DateTime periodoSiguiente = periodoActual.AddMonths(1);
+            DateTime periodoSubsiguiente = periodoActual.AddMonths(2);
+            datos.AgregarMovimiento(100, "DEBITO", 1000m, CrearNotaVentaDelPeriodo(datos, 1000m));
+            datos.AgregarMovimiento(100, "DEBITO", 1000m, new NotaVenta
+            {
+                Numero = "NV-00000099",
+                FechaEmision = DateTime.Today,
+                Periodo = periodoSiguiente,
+                Total = 1000m,
+                CuotaClienteId = 5
+            });
+            datos.AgregarMovimiento(100, "CREDITO", 2000m, new ReciboPago
+            {
+                Numero = "RP-00000001",
+                FechaEmision = DateTime.Today.AddDays(-5),
+                Total = 2000m
+            });
+            CobroServicio servicio = CrearServicio(datos);
+
+            Assert.IsTrue(servicio.RegistrarCobro(1, 10, 1000m, "Efectivo"));
+            Assert.AreEqual(3, datos.Comprobantes.OfType<NotaVenta>().Count());
+            Assert.IsTrue(datos.Comprobantes.OfType<NotaVenta>().Any(nv => nv.Periodo == periodoSubsiguiente));
+            Assert.AreEqual(0m, servicio.ObtenerResumenCobro(1).Saldo);
+            Assert.AreEqual(EstadosCliente.Activo, datos.CuotasCliente[0].Estado);
+        }
+
         private AjusteCuentaServicio CrearAjusteServicio(DatosEnMemoria datos)
         {
             return new AjusteCuentaServicio(

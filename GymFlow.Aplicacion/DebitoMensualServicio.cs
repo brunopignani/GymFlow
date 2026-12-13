@@ -186,9 +186,14 @@ namespace GymFlow.Aplicacion
             CuotaCliente cuotaCliente,
             decimal precio,
             TipoMovimiento tipoDebito,
-            DateTime fecha)
+            DateTime fecha,
+            DateTime? periodo = null)
         {
-            if (TieneDebitoDelPeriodo(cuotaCliente.Id, fecha))
+            DateTime periodoObjetivo = periodo.HasValue
+                ? new DateTime(periodo.Value.Year, periodo.Value.Month, 1)
+                : new DateTime(fecha.Year, fecha.Month, 1);
+
+            if (_comprobanteRepositorio.ObtenerNotaVentaPorCuotaYPeriodo(cuotaCliente.Id, periodoObjetivo) != null)
             {
                 return true;
             }
@@ -196,7 +201,7 @@ namespace GymFlow.Aplicacion
             NotaVenta notaVenta = new NotaVenta();
             notaVenta.Numero = GenerarNumeroNotaVenta();
             notaVenta.FechaEmision = fecha;
-            notaVenta.Periodo = new DateTime(fecha.Year, fecha.Month, 1);
+            notaVenta.Periodo = periodoObjetivo;
             notaVenta.Total = precio;
             notaVenta.CuotaClienteId = cuotaCliente.Id;
 

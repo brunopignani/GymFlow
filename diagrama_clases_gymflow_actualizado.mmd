@@ -1,0 +1,1011 @@
+classDiagram
+    direction TB
+
+    %% =========================================================================
+    %% CAPA DE DOMINIO (GymFlow.Dominio)
+    %% =========================================================================
+    namespace GymFlow_Dominio {
+        class Persona {
+            +int Id
+            +int? UsuarioId
+            +int Dni
+            +string Nombre
+            +string Apellido
+            +string Telefono
+            +Usuario Usuario
+        }
+
+        class Cliente {
+            +ICollection~Inscripcion~ Inscripciones
+            +ICollection~CuotaCliente~ CuotasCliente
+            +CuentaCorriente Cuenta
+        }
+
+        class Empleado {
+            +ICollection~ReciboPago~ Recibos
+        }
+
+        class Usuario {
+            +int Id
+            +string Nombre
+            +string Clave
+            +string Estado
+            +ICollection~Grupo~ Grupos
+            +ICollection~Accion~ AccionesDirectas
+            +ObtenerComponentes() IEnumerable~ComponentePermiso~
+            +ObtenerPermisosEfectivos() IReadOnlySet~string~
+            +TienePermiso(string codigo) bool
+        }
+
+        class ComponentePermiso {
+            <<abstract / Composite: Component>>
+            +int Id
+            +string Nombre
+            +ObtenerCodigosPermiso() IReadOnlySet~string~
+            #ObtenerCodigosPermiso(HashSet~int~ gruposVisitados)* IReadOnlySet~string~
+            +TienePermiso(string codigo) bool
+        }
+
+        class Grupo {
+            <<Composite>>
+            +string Descripcion
+            +string Estado
+            +ICollection~Accion~ Acciones
+            +ICollection~Grupo~ Subgrupos
+            +ObtenerHijos() IEnumerable~ComponentePermiso~
+            #ObtenerCodigosPermiso(HashSet~int~ gruposVisitados) IReadOnlySet~string~
+        }
+
+        class Accion {
+            <<Composite: Leaf>>
+            +string Codigo
+            +int FormularioId
+            +Formulario Formulario
+            #ObtenerCodigosPermiso(HashSet~int~ gruposVisitados) IReadOnlySet~string~
+        }
+
+        class Modulo {
+            +int Id
+            +string Nombre
+            +ICollection~Formulario~ Formularios
+        }
+
+        class Formulario {
+            +int Id
+            +string Nombre
+            +int ModuloId
+            +Modulo Modulo
+            +ICollection~Accion~ Acciones
+        }
+
+        class Actividad {
+            +int Id
+            +string Nombre
+            +int CapacidadMaxima
+            +ICollection~Inscripcion~ Inscripciones
+        }
+
+        class Inscripcion {
+            +int Id
+            +int ClienteId
+            +int ActividadId
+            +DateTime Fecha
+            +Cliente Cliente
+            +Actividad Actividad
+        }
+
+        class Cuota {
+            +int Id
+            +string Nombre
+            +decimal Precio
+        }
+
+        class CuotaCliente {
+            +int Id
+            +int ClienteId
+            +int CuotaId
+            +DateTime? FechaVencimiento
+            +string Estado
+            +Cliente Cliente
+            +Cuota Cuota
+        }
+
+        class CuentaCorriente {
+            +int Id
+            +int ClienteId
+            +Cliente Cliente
+            +ICollection~Movimiento~ Movimientos
+        }
+
+        class Movimiento {
+            +int Id
+            +DateTime Fecha
+            +decimal Importe
+            +int TipoMovimientoId
+            +TipoMovimiento TipoMovimiento
+            +int ComprobanteId
+            +Comprobante Comprobante
+            +int CuentaCorrienteId
+        }
+
+        class TipoMovimiento {
+            +int Id
+            +string Nombre
+        }
+
+        class Comprobante {
+            <<abstract>>
+            +int Id
+            +string Numero
+            +DateTime FechaEmision
+            +decimal Total
+        }
+
+        class ReciboPago {
+            +string MetodoPago
+            +int EmpleadoId
+            +Empleado Empleado
+        }
+
+        class NotaVenta {
+            +int CuotaClienteId
+            +DateTime Periodo
+            +CuotaCliente CuotaCliente
+        }
+
+        class NotaCredito {
+            +string Motivo
+            +int NotaVentaId
+            +NotaVenta NotaVenta
+        }
+
+        class AjusteCuenta {
+            +string Motivo
+            +int EmpleadoId
+            +Empleado Empleado
+        }
+
+        class AuditoriaSesion {
+            +int Id
+            +DateTime FechaHora
+            +string TipoEvento
+            +int UsuarioId
+            +int? EmpleadoId
+            +string NombreUsuario
+        }
+
+        class AuditoriaCliente {
+            +int Id
+            +DateTime FechaHora
+            +string Operacion
+            +int ClienteId
+            +int DniCliente
+            +int UsuarioId
+            +int? EmpleadoId
+            +string NombreUsuario
+            +string ValoresAnteriores
+            +string ValoresNuevos
+        }
+    }
+
+    %% =========================================================================
+    %% CAPA DE ABSTRACCIONES (GymFlow.Abstracciones)
+    %% =========================================================================
+    namespace GymFlow_Abstracciones {
+        class IContextoUsuarioActual {
+            <<interface>>
+            +bool EstaAutenticado
+            +int UsuarioId
+            +int EmpleadoId
+            +string NombreUsuario
+            +TienePermiso(string codigo) bool
+        }
+
+        class ITransaccionBD {
+            <<interface>>
+            +IniciarTransaccion() void
+            +IniciarTransaccion(IsolationLevel isolationLevel) void
+            +ConfirmarTransaccion() void
+            +RevertirTransaccion() void
+        }
+
+        class IClienteRepositorio {
+            <<interface>>
+            +GetAllClientes() List~Cliente~
+            +GetClienteById(int id) Cliente
+            +GetClienteByDNI(int dni) Cliente
+            +AddCliente(Cliente cliente) bool
+            +UpdateCliente(Cliente cliente) bool
+            +DeleteCliente(int id) bool
+        }
+
+        class IPersonaRepositorio {
+            <<interface>>
+            +ExisteDni(int dni, int? excluirPersonaId) bool
+        }
+
+        class IEmpleadoRepositorio {
+            <<interface>>
+            +GetEmpleadoById(int id) Empleado
+            +GetAllEmpleados() List~Empleado~
+            +GetEmpleadoByDni(int dni) Empleado
+            +GetEmpleadoByUsuarioId(int usuarioId) Empleado
+            +AddEmpleado(Empleado empleado) bool
+            +UpdateEmpleado(Empleado empleado) bool
+        }
+
+        class IUsuarioRepositorio {
+            <<interface>>
+            +GetAllUsuarios() List~Usuario~
+            +GetUsuarioById(int id) Usuario
+            +GetUsuarioByNombre(string nombre) Usuario
+            +GetUsuarioConPermisosById(int id) Usuario
+            +GetUsuarioConPermisosByNombre(string nombre) Usuario
+            +AddUsuario(Usuario usuario) bool
+            +UpdateUsuario(Usuario usuario) bool
+        }
+
+        class IGrupoRepositorio {
+            <<interface>>
+            +GetAllGruposConRelaciones() List~Grupo~
+            +GetGrupoByIdConRelaciones(int id) Grupo
+            +GetGrupoByNombre(string nombre) Grupo
+            +AddGrupo(Grupo grupo) bool
+            +UpdateGrupo(Grupo grupo) bool
+            +DeleteGrupo(int id) bool
+            +TieneUsuariosAsignados(int grupoId) bool
+            +EsSubgrupoDeOtro(int grupoId) bool
+        }
+
+        class IAccionRepositorio {
+            <<interface>>
+            +GetAllAccionesConFormularioYModulo() List~Accion~
+            +GetAccionByCodigo(string codigo) Accion
+            +AddModulo(Modulo modulo) bool
+            +AddFormulario(Formulario formulario) bool
+            +AddAccion(Accion accion) bool
+            +GetAllModulosConFormulariosYAcciones() List~Modulo~
+        }
+
+        class IActividadRepositorio {
+            <<interface>>
+            +GetAllActividades() List~Actividad~
+            +GetActividadById(int id) Actividad
+            +AddActividad(Actividad actividad) bool
+            +UpdateActividad(Actividad actividad) bool
+            +DeleteActividad(int id) bool
+        }
+
+        class IInscripcionRepositorio {
+            <<interface>>
+            +SaveInscripcion(Inscripcion inscripcion) bool
+            +GetInscripcionesByActividad(int actId) List~Inscripcion~
+            +GetInscripcionesByCliente(int cliId) List~Inscripcion~
+            +GetInscripcionesByClientes(List~int~ clienteIds) List~Inscripcion~
+            +DeleteInscripcion(int id) bool
+        }
+
+        class ICuotaRepositorio {
+            <<interface>>
+            +GetAllCuotas() List~Cuota~
+            +GetCuotaById(int id) Cuota
+            +UpdateCuota(Cuota cuota) bool
+            +AddCuota(Cuota cuota) bool
+        }
+
+        class ICuotaClienteRepositorio {
+            <<interface>>
+            +AddCuotaCliente(CuotaCliente cuotaCliente) bool
+            +DeleteCuotaCliente(int id) bool
+            +GetCuotasByCliente(int cliId) List~CuotaCliente~
+            +GetCuotaActivaByCliente(int cliId) CuotaCliente
+            +GetCuotasActivasPorCliente() Dictionary~int, CuotaCliente~
+            +GetCuotaClienteById(int id) CuotaCliente
+            +UpdateCuotaCliente(CuotaCliente cuotaCliente) bool
+        }
+
+        class ICuentaCorrienteRepositorio {
+            <<interface>>
+            +GetCuentaCorrienteByCliente(int cliId) CuentaCorriente
+            +AddCuentaCorriente(CuentaCorriente cuentaCorriente) bool
+            +DeleteCuentaCorriente(int id) bool
+        }
+
+        class IMovimientoRepositorio {
+            <<interface>>
+            +AddMovimiento(Movimiento movimiento) bool
+            +GetMovimientosByCuenta(int cuentaId) List~Movimiento~
+            +GetMovimientosByComprobante(int comprobanteId) List~Movimiento~
+        }
+
+        class ITipoMovimientoRepositorio {
+            <<interface>>
+            +GetAllTiposMovimiento() List~TipoMovimiento~
+            +AddTipoMovimiento(TipoMovimiento tipoMovimiento) bool
+        }
+
+        class IComprobanteRepositorio {
+            <<interface>>
+            +AddComprobante(Comprobante comprobante) bool
+            +GetAllComprobantes() List~Comprobante~
+            +GetComprobanteById(int id) Comprobante
+            +ObtenerNotaVentaPorCuotaYPeriodo(int cuotaClienteId, DateTime periodo) NotaVenta
+            +ObtenerSiguienteNumeroRecibo() int
+            +ObtenerSiguienteNumeroNotaVenta() int
+            +ObtenerSiguienteNumeroNotaCredito() int
+            +BloquearNotaVentaParaAcreditar(int notaVentaId) void
+            +GetTotalNotasCreditoByNotaVenta(int notaVentaId) decimal
+            +ExisteComprobanteParaCuotas(List~int~ cuotaClienteIds) bool
+        }
+
+        class IAjusteCuentaRepositorio {
+            <<interface>>
+            +AddAjusteCuenta(AjusteCuenta ajuste) bool
+            +ObtenerSiguienteNumero() int
+        }
+
+        class IAuditoriaRepositorio {
+            <<interface>>
+            +RegistrarSesion(AuditoriaSesion registro) bool
+            +RegistrarCliente(AuditoriaCliente registro) bool
+            +ConsultarSesiones(DateTime? desde, DateTime? hasta, string nombreUsuario, string tipoEvento) List~AuditoriaSesion~
+            +ConsultarClientes(DateTime? desde, DateTime? hasta, string nombreUsuario, string operacion, int? dniCliente) List~AuditoriaCliente~
+        }
+
+        class IReporteRepositorio {
+            <<interface>>
+            +ObtenerMovimientosFinancieros(DateTime desde, DateTime hasta) List~MovimientoFinancieroConsulta~
+            +ObtenerActividades() List~ActividadConsulta~
+            +ObtenerInscripcionesConCliente() List~InscripcionClienteConsulta~
+            +ObtenerUltimaCuotaPorClientes(IEnumerable~int~ clienteIds) List~UltimaCuotaClienteConsulta~
+            +ObtenerTotalesMovimientosPorClientes(IEnumerable~int~ clienteIds) List~SaldoPorTipoMovimientoConsulta~
+            +ObtenerMetodosPagoDisponibles() List~string~
+            +ObtenerEmpleadosParaFiltro() List~EmpleadoFiltroConsulta~
+        }
+
+        class IRespaldoRepositorio {
+            <<interface>>
+            +ObtenerNombreBaseActual() string
+            +ObtenerRutaPorDefecto() string
+            +GenerarRespaldo(string rutaArchivo) void
+            +RestaurarRespaldo(string rutaArchivo) void
+        }
+    }
+
+    %% =========================================================================
+    %% CAPA DE APLICACION (GymFlow.Aplicacion)
+    %% =========================================================================
+    namespace GymFlow_Aplicacion {
+        class CobroFacade {
+            <<Facade>>
+            -ClienteServicio _clienteServicio
+            -CobroServicio _cobroServicio
+            -CuentaCorrienteServicio _cuentaCorrienteServicio
+            +ObtenerMediosPagoValidos() IReadOnlyList~string~
+            +BuscarClienteParaCobro(int dni) ResultadoConsultaCobro
+            +ObtenerResumenCobro(int clienteId) ResumenCobro
+            +RegistrarCobro(int clienteId, int empleadoId, decimal importe, string metodoPago) ResultadoRegistroCobro
+            +ObtenerUltimoRecibo(int clienteId) ReciboPago
+        }
+
+        class ResultadoConsultaCobro {
+            +bool ClienteEncontrado
+            +Cliente Cliente
+            +ResumenCobro Resumen
+        }
+
+        class ResultadoRegistroCobro {
+            +bool Registrado
+            +ReciboPago Recibo
+            +ResumenCobro ResumenActualizado
+        }
+
+        class ResumenCobro {
+            +CuotaCliente CuotaCliente
+            +decimal PrecioCuota
+            +decimal Saldo
+            +decimal MinimoExigible
+            +NotaVenta NotaVentaDelPeriodo
+            +string EstadoCuota
+            +bool PermiteRegistrarCobro
+        }
+
+        class ResumenCuentaCorriente {
+            +CuentaCorriente Cuenta
+            +List~Movimiento~ Movimientos
+            +decimal Saldo
+        }
+
+        class CobroServicio {
+            -ICuentaCorrienteRepositorio _cuentaCorrienteRepositorio
+            -ICuotaClienteRepositorio _cuotaClienteRepositorio
+            -IEmpleadoRepositorio _empleadoRepositorio
+            -IComprobanteRepositorio _comprobanteRepositorio
+            -IMovimientoRepositorio _movimientoRepositorio
+            -ITipoMovimientoRepositorio _tipoMovimientoRepositorio
+            -ITransaccionBD _transaccion
+            -ICuotaRepositorio _cuotaRepositorio
+            -DebitoMensualServicio _debitoMensualServicio
+            -IContextoUsuarioActual _contextoUsuario
+            +RegistrarCobro(int clienteId, int empleadoId, decimal importe, string metodoPago) bool
+            +ObtenerResumenCobro(int clienteId) ResumenCobro
+        }
+
+        class ClienteServicio {
+            -IClienteRepositorio _clienteRepositorio
+            -IPersonaRepositorio _personaRepositorio
+            -ICuotaClienteRepositorio _cuotaClienteRepositorio
+            -IInscripcionRepositorio _inscripcionRepositorio
+            -ICuentaCorrienteRepositorio _cuentaCorrienteRepositorio
+            -IMovimientoRepositorio _movimientoRepositorio
+            -ICuotaRepositorio _cuotaRepositorio
+            -IComprobanteRepositorio _comprobanteRepositorio
+            -IAuditoriaRepositorio _auditoriaRepositorio
+            -ITransaccionBD _transaccionBD
+            -IContextoUsuarioActual _contextoUsuario
+            +ValidarAutoingreso(int dni) ResultadoAutoingreso
+            +GetClienteByDNI(int dni) Cliente
+            +AddCliente(Cliente cliente) bool
+            +UpdateCliente(Cliente cliente) bool
+            +DeleteCliente(int id) bool
+            +DeleteClienteConResultado(int id) ResultadoBajaCliente
+            +GetCuotaActivaByCliente(int clienteId) CuotaCliente
+        }
+
+        class CuentaCorrienteServicio {
+            -ICuentaCorrienteRepositorio _cuentaCorrienteRepositorio
+            -IMovimientoRepositorio _movimientoRepositorio
+            -IContextoUsuarioActual _contextoUsuario
+            +ConsultarCuentaCorriente(int clienteId) ResumenCuentaCorriente
+        }
+
+        class DebitoMensualServicio {
+            -IClienteRepositorio _clienteRepositorio
+            -ICuentaCorrienteRepositorio _cuentaCorrienteRepositorio
+            -ICuotaClienteRepositorio _cuotaClienteRepositorio
+            -ICuotaRepositorio _cuotaRepositorio
+            -IMovimientoRepositorio _movimientoRepositorio
+            -IComprobanteRepositorio _comprobanteRepositorio
+            -ITipoMovimientoRepositorio _tipoMovimientoRepositorio
+            -ITransaccionBD _transaccion
+            -IContextoUsuarioActual _contextoUsuario
+            +EmitirDebitosMensuales() ResultadoDebitoMensual
+            +AsegurarNotaVentaDelPeriodo(int clienteId, DateTime fechaReferencia) bool
+        }
+
+        class NotaCreditoServicio {
+            -ICuentaCorrienteRepositorio _cuentaCorrienteRepositorio
+            -IMovimientoRepositorio _movimientoRepositorio
+            -IComprobanteRepositorio _comprobanteRepositorio
+            -ITipoMovimientoRepositorio _tipoMovimientoRepositorio
+            -ITransaccionBD _transaccion
+            -IContextoUsuarioActual _contextoUsuario
+            +EmitirNotaCredito(int clienteId, int comprobanteId, decimal importe, string motivo) bool
+            +ObtenerImporteAcreditable(int clienteId, int notaVentaId) decimal
+        }
+
+        class AjusteCuentaServicio {
+            -ICuentaCorrienteRepositorio _cuentaCorrienteRepositorio
+            -IEmpleadoRepositorio _empleadoRepositorio
+            -IMovimientoRepositorio _movimientoRepositorio
+            -IAjusteCuentaRepositorio _ajusteCuentaRepositorio
+            -ITipoMovimientoRepositorio _tipoMovimientoRepositorio
+            -ITransaccionBD _transaccion
+            -IContextoUsuarioActual _contextoUsuario
+            +RegistrarAjuste(int clienteId, int empleadoId, string tipoMovimiento, decimal importe, string motivo) bool
+        }
+
+        class ActividadServicio {
+            -IActividadRepositorio _actividadRepositorio
+            -IInscripcionRepositorio _inscripcionRepositorio
+            -ITransaccionBD _transaccion
+            -IContextoUsuarioActual _contextoUsuario
+            +AddActividad(Actividad actividad) bool
+            +UpdateActividad(Actividad actividad) bool
+            +DeleteActividad(int id) bool
+        }
+
+        class InscripcionServicio {
+            -ICuotaClienteRepositorio _cuotaClienteRepositorio
+            -IActividadRepositorio _actividadRepositorio
+            -IInscripcionRepositorio _inscripcionRepositorio
+            -IClienteRepositorio _clienteRepositorio
+            -ITransaccionBD _transaccion
+            -IContextoUsuarioActual _contextoUsuario
+            +InscribirCliente(int clienteId, int actividadId) bool
+            +DesinscribirCliente(int clienteId, int actividadId) bool
+            +DarDeBajaInscripcionesDeMorosos() ResultadoBajaMorosos
+        }
+
+        class CuotaServicio {
+            -ICuotaRepositorio _cuotaRepositorio
+            -IContextoUsuarioActual _contextoUsuario
+            +ObtenerCuotaMensual() Cuota
+            +ActualizarPrecioMensual(decimal nuevoPrecio) bool
+        }
+
+        class UsuarioServicio {
+            -IUsuarioRepositorio _usuarioRepositorio
+            -IEmpleadoRepositorio _empleadoRepositorio
+            -IPersonaRepositorio _personaRepositorio
+            -IGrupoRepositorio _grupoRepositorio
+            -IAccionRepositorio _accionRepositorio
+            -IAuditoriaRepositorio _auditoriaRepositorio
+            -ITransaccionBD _transaccion
+            -IContextoUsuarioActual _contextoUsuario
+            +Login(string nombreUsuario, string clave) Empleado
+            +RegistrarLogout() bool
+            +RegistrarUsuario(int dni, string nombre, string apellido, string telefono, string nombreUsuario, string clave) bool
+            +CambiarClave(int usuarioId, string claveActual, string claveNueva) bool
+            +ModificarUsuario(int empleadoId, int dni, string nombre, string apellido, string telefono, string nombreUsuario, string claveNueva) bool
+            +DarDeBajaUsuario(int empleadoId) bool
+            +ExisteAdministradorActivo() bool
+            +CrearAdministradorInicial(int dni, string nombre, string apellido, string telefono, string nombreUsuario, string clave) bool
+            +ReactivarUsuario(int empleadoId) bool
+            +ResetearClave(int empleadoId) string
+            +AsignarPermisosUsuario(int empleadoId, List~int~ grupoIds, List~int~ accionDirectaIds) bool
+        }
+
+        class GrupoServicio {
+            -IGrupoRepositorio _grupoRepositorio
+            -IAccionRepositorio _accionRepositorio
+            -IContextoUsuarioActual _contextoUsuario
+            +GetGrupoById(int id) Grupo
+            +AddGrupo(string nombre, string descripcion) bool
+            +UpdateGrupo(int id, string nombre, string descripcion) bool
+            +ActivarGrupo(int id) bool
+            +DesactivarGrupo(int id) bool
+            +EliminarGrupo(int id) bool
+            +AsignarAcciones(int grupoId, List~int~ accionIds) bool
+            +AsignarSubgrupos(int grupoId, List~int~ subgrupoIds) bool
+        }
+
+        class AuditoriaServicio {
+            -IAuditoriaRepositorio _auditoriaRepositorio
+            -IContextoUsuarioActual _contextoUsuario
+            +ConsultarSesiones(DateTime? desde, DateTime? hasta, string nombreUsuario, string tipoEvento) List~AuditoriaSesion~
+            +ConsultarClientes(DateTime? desde, DateTime? hasta, string nombreUsuario, string operacion, int? dniCliente) List~AuditoriaCliente~
+        }
+
+        class ReporteServicio {
+            -IReporteRepositorio _reporteRepositorio
+            -IContextoUsuarioActual _contextoUsuario
+            +ObtenerReporteFinanciero(FiltroReporteFinanciero filtro) ReporteFinancieroDto
+            +ObtenerReporteOcupacionMorosidad(FiltroReporteOcupacion filtro) ReporteOcupacionMorosidadDto
+            +ObtenerFiltrosFinancieros() FiltrosFinancierosDto
+        }
+
+        class RespaldoServicio {
+            -IRespaldoRepositorio _respaldoRepositorio
+            -IContextoUsuarioActual _contextoUsuario
+            +ObtenerNombreBaseActual() string
+            +ObtenerRutaPorDefecto() string
+            +GenerarRespaldo(string rutaArchivo) void
+            +RestaurarRespaldo(string rutaArchivo) void
+        }
+
+        class InicializadorDatosServicio {
+            -ITipoMovimientoRepositorio _tipoMovimientoRepositorio
+            -ICuotaRepositorio _cuotaRepositorio
+            -IAccionRepositorio _accionRepositorio
+            -IGrupoRepositorio _grupoRepositorio
+            -ITransaccionBD _transaccion
+            +Inicializar() void
+        }
+    }
+
+    %% =========================================================================
+    %% CAPA DE PERSISTENCIA: CONTEXTO EF CORE (GymFlow.ContextoBD)
+    %% =========================================================================
+    namespace GymFlow_ContextoBD {
+        class GymFlowDbContext {
+            <<DbContext>>
+            +DbSet~Usuario~ Usuarios
+            +DbSet~Persona~ Personas
+            +DbSet~Cliente~ Clientes
+            +DbSet~Empleado~ Empleados
+            +DbSet~Actividad~ Actividades
+            +DbSet~Cuota~ Cuotas
+            +DbSet~CuotaCliente~ CuotasCliente
+            +DbSet~Inscripcion~ Inscripciones
+            +DbSet~CuentaCorriente~ CuentasCorriente
+            +DbSet~Movimiento~ Movimientos
+            +DbSet~TipoMovimiento~ TiposMovimiento
+            +DbSet~Comprobante~ Comprobantes
+            +DbSet~ReciboPago~ RecibosPago
+            +DbSet~NotaCredito~ NotasCredito
+            +DbSet~NotaVenta~ NotasVenta
+            +DbSet~AjusteCuenta~ AjustesCuenta
+            +DbSet~Modulo~ Modulos
+            +DbSet~Formulario~ Formularios
+            +DbSet~Accion~ Acciones
+            +DbSet~Grupo~ Grupos
+            +DbSet~AuditoriaSesion~ AuditoriasSesion
+            +DbSet~AuditoriaCliente~ AuditoriasCliente
+            #OnModelCreating(ModelBuilder modelBuilder) void
+        }
+    }
+
+    %% =========================================================================
+    %% CAPA DE PERSISTENCIA: REPOSITORIOS (GymFlow.Repositorio)
+    %% =========================================================================
+    namespace GymFlow_Repositorio {
+        class TransaccionBD {
+            -GymFlowDbContext _contexto
+            +IniciarTransaccion() void
+            +IniciarTransaccion(IsolationLevel isolationLevel) void
+            +ConfirmarTransaccion() void
+            +RevertirTransaccion() void
+        }
+
+        class ClienteRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class PersonaRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class EmpleadoRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class UsuarioRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class GrupoRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class AccionRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class ActividadRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class InscripcionRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class CuotaRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class CuotaClienteRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class CuentaCorrienteRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class MovimientoRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class TipoMovimientoRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class ComprobanteRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class AjusteCuentaRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class AuditoriaRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class ReporteRepositorio {
+            -GymFlowDbContext _contexto
+        }
+        class RespaldoRepositorio {
+            -string _nombreBase
+            -string _cadenaConexionMaster
+        }
+    }
+
+    %% =========================================================================
+    %% CAPA DE INTERFAZ DE USUARIO (GymFlow.InterfazUsuario)
+    %% =========================================================================
+    namespace GymFlow_InterfazUsuario {
+        class SesionActual {
+            <<Singleton / Observer: Subject>>
+            -Lazy~SesionActual~ _instancia$
+            -object _bloqueo
+            -Empleado _empleadoActual
+            -IReadOnlySet~string~ _permisos
+            +SesionActual Instancia$
+            +Empleado EmpleadoActual
+            +IReadOnlySet~string~ Permisos
+            +int EmpleadoId
+            +int UsuarioId
+            +string NombreUsuario
+            +event Action PermisosActualizados
+            -SesionActual()
+            +Iniciar(Empleado empleado, IReadOnlySet~string~ permisos) void
+            +ActualizarPermisos(IReadOnlySet~string~ nuevosPermisos) void
+            +TienePermiso(string codigo) bool
+            +CerrarSesion() void
+        }
+
+        class ContextoUsuarioActual {
+            <<Adapter>>
+            +bool EstaAutenticado
+            +int UsuarioId
+            +int EmpleadoId
+            +string NombreUsuario
+            +TienePermiso(string codigo) bool
+        }
+
+        class FrmPrincipal {
+            <<WinForms Form / Observer>>
+            -IServiceProvider _serviceProvider
+            -UsuarioServicio _usuarioServicio
+            -Dictionary~ToolStripMenuItem, string~ _permisosPorItem
+            -OnPermisosActualizados() void
+            -AplicarPermisosMenu() void
+            -FrmPrincipal_FormClosed(object sender, FormClosedEventArgs e) void
+            -Abrir~T~() void
+        }
+
+        class FrmCobro {
+            <<WinForms Form>>
+            -CobroFacade _cobroFacade
+            -Cliente _clienteCargado
+            -ResumenCobro _resumenCobroActual
+            +CargarClientePorDni(int dni) void
+        }
+
+        class FrmLogin {
+            <<WinForms Form>>
+            -UsuarioServicio _usuarioServicio
+        }
+
+        class FrmGrupos {
+            <<WinForms Form>>
+            -GrupoServicio _grupoServicio
+            -UsuarioServicio _usuarioServicio
+        }
+
+        class FrmUsuarios {
+            <<WinForms Form>>
+            -UsuarioServicio _usuarioServicio
+        }
+
+        class Program {
+            <<Composition Root>>
+            +Main()$ void
+        }
+
+        class GymFlowDbContextFactory {
+            <<DesignTimeFactory>>
+            +CreateDbContext(string[] args) GymFlowDbContext
+        }
+    }
+
+    %% =========================================================================
+    %% RELACIONES DEL DOMINIO
+    %% =========================================================================
+
+    %% Herencia Persona (TPT) y asociacion con Usuario
+    Persona <|-- Cliente
+    Persona <|-- Empleado
+    Persona "0..1" --> "0..1" Usuario : Usuario
+
+    %% Patron Composite (Seguridad / Permisos)
+    ComponentePermiso <|-- Grupo
+    ComponentePermiso <|-- Accion
+    Grupo "0..*" o-- "0..*" Accion : Acciones
+    Grupo "0..*" o-- "0..*" Grupo : Subgrupos
+    Modulo "1" *-- "0..*" Formulario : Formularios
+    Formulario "1" *-- "0..*" Accion : Acciones
+    Usuario "0..*" o-- "0..*" Grupo : Grupos
+    Usuario "0..*" o-- "0..*" Accion : AccionesDirectas
+    Usuario ..> ComponentePermiso : ObtenerComponentes()
+
+    %% Actividades, Inscripciones y Cuotas
+    Cliente "1" -- "0..*" Inscripcion : Inscripciones
+    Actividad "1" -- "0..*" Inscripcion : Inscripciones
+    Cliente "1" -- "0..*" CuotaCliente : CuotasCliente
+    CuotaCliente "0..*" --> "1" Cuota : Cuota
+
+    %% Cuenta Corriente, Movimientos y Comprobantes (TPT)
+    Cliente "1" -- "0..1" CuentaCorriente : Cuenta
+    CuentaCorriente "1" *-- "0..*" Movimiento : Movimientos
+    Movimiento "0..*" --> "1" TipoMovimiento : TipoMovimiento
+    Movimiento "0..*" --> "1" Comprobante : Comprobante
+    Comprobante <|-- ReciboPago
+    Comprobante <|-- NotaVenta
+    Comprobante <|-- NotaCredito
+    Comprobante <|-- AjusteCuenta
+    Empleado "1" -- "0..*" ReciboPago : Recibos
+    NotaVenta "0..*" --> "1" CuotaCliente : CuotaCliente
+    NotaCredito "0..*" --> "1" NotaVenta : NotaVenta
+    AjusteCuenta "0..*" --> "1" Empleado : Empleado
+
+    %% Auditoria (FK en BD sin propiedad de navegacion en C#)
+    AuditoriaSesion "0..*" ..> "1" Usuario : FK UsuarioId
+    AuditoriaCliente "0..*" ..> "1" Usuario : FK UsuarioId
+
+    %% =========================================================================
+    %% PATRONES DE DISENO EN APLICACION E INTERFAZ DE USUARIO
+    %% =========================================================================
+
+    %% Patron Facade (CobroFacade)
+    CobroFacade "1" --> "1" ClienteServicio : delega consulta
+    CobroFacade "1" --> "1" CobroServicio : delega cobro
+    CobroFacade "1" --> "1" CuentaCorrienteServicio : consulta ultimo recibo
+    CobroFacade ..> ResultadoConsultaCobro : retorna
+    CobroFacade ..> ResultadoRegistroCobro : retorna
+    CobroFacade ..> ResumenCobro : retorna
+    CobroFacade ..> ReciboPago : retorna
+    ResultadoConsultaCobro --> Cliente
+    ResultadoConsultaCobro --> ResumenCobro
+    ResultadoRegistroCobro --> ReciboPago
+    ResultadoRegistroCobro --> ResumenCobro
+    CuentaCorrienteServicio ..> ResumenCuentaCorriente : retorna
+
+    %% Patron Singleton + Observer (SesionActual <-> FrmPrincipal y emisores UI)
+    SesionActual "0..1" --> "0..1" Empleado : EmpleadoActual
+    FrmPrincipal ..> SesionActual : suscribe PermisosActualizados
+    FrmPrincipal "1" --> "1" UsuarioServicio
+    FrmCobro "1" --> "1" CobroFacade : usa Facade
+    FrmCobro ..> SesionActual : lee EmpleadoId
+    FrmLogin "1" --> "1" UsuarioServicio
+    FrmLogin ..> SesionActual : Iniciar()
+    FrmGrupos "1" --> "1" GrupoServicio
+    FrmGrupos "1" --> "1" UsuarioServicio
+    FrmGrupos ..> SesionActual : ActualizarPermisos()
+    FrmUsuarios "1" --> "1" UsuarioServicio
+    FrmUsuarios ..> SesionActual : ActualizarPermisos()
+
+    %% Adaptacion del Singleton de UI hacia la abstraccion de Aplicacion
+    IContextoUsuarioActual <|.. ContextoUsuarioActual
+    ContextoUsuarioActual ..> SesionActual : delega en Instancia
+
+    %% Composition Root y Factory de tiempo de diseno
+    Program ..> GymFlowDbContext : registra DI
+    Program ..> InicializadorDatosServicio : ejecuta al inicio
+    Program ..> FrmLogin : abre login
+    Program ..> FrmPrincipal : ejecuta menu principal
+    GymFlowDbContextFactory ..> GymFlowDbContext : crea DbContext
+
+    %% =========================================================================
+    %% RELACIONES DE APLICACION CON ABSTRACCIONES Y ENTRE SERVICIOS
+    %% =========================================================================
+
+    CobroServicio "1" --> "1" DebitoMensualServicio
+    CobroServicio --> ICuentaCorrienteRepositorio
+    CobroServicio --> ICuotaClienteRepositorio
+    CobroServicio --> IEmpleadoRepositorio
+    CobroServicio --> IComprobanteRepositorio
+    CobroServicio --> IMovimientoRepositorio
+    CobroServicio --> ITipoMovimientoRepositorio
+    CobroServicio --> ICuotaRepositorio
+    CobroServicio --> ITransaccionBD
+    CobroServicio --> IContextoUsuarioActual
+
+    ClienteServicio --> IClienteRepositorio
+    ClienteServicio --> IPersonaRepositorio
+    ClienteServicio --> ICuotaClienteRepositorio
+    ClienteServicio --> IInscripcionRepositorio
+    ClienteServicio --> ICuentaCorrienteRepositorio
+    ClienteServicio --> IMovimientoRepositorio
+    ClienteServicio --> ICuotaRepositorio
+    ClienteServicio --> IComprobanteRepositorio
+    ClienteServicio --> IAuditoriaRepositorio
+    ClienteServicio --> ITransaccionBD
+    ClienteServicio --> IContextoUsuarioActual
+
+    CuentaCorrienteServicio --> ICuentaCorrienteRepositorio
+    CuentaCorrienteServicio --> IMovimientoRepositorio
+    CuentaCorrienteServicio --> IContextoUsuarioActual
+
+    DebitoMensualServicio --> IClienteRepositorio
+    DebitoMensualServicio --> ICuentaCorrienteRepositorio
+    DebitoMensualServicio --> ICuotaClienteRepositorio
+    DebitoMensualServicio --> ICuotaRepositorio
+    DebitoMensualServicio --> IMovimientoRepositorio
+    DebitoMensualServicio --> IComprobanteRepositorio
+    DebitoMensualServicio --> ITipoMovimientoRepositorio
+    DebitoMensualServicio --> ITransaccionBD
+    DebitoMensualServicio --> IContextoUsuarioActual
+
+    NotaCreditoServicio --> ICuentaCorrienteRepositorio
+    NotaCreditoServicio --> IMovimientoRepositorio
+    NotaCreditoServicio --> IComprobanteRepositorio
+    NotaCreditoServicio --> ITipoMovimientoRepositorio
+    NotaCreditoServicio --> ITransaccionBD
+    NotaCreditoServicio --> IContextoUsuarioActual
+
+    AjusteCuentaServicio --> ICuentaCorrienteRepositorio
+    AjusteCuentaServicio --> IEmpleadoRepositorio
+    AjusteCuentaServicio --> IMovimientoRepositorio
+    AjusteCuentaServicio --> IAjusteCuentaRepositorio
+    AjusteCuentaServicio --> ITipoMovimientoRepositorio
+    AjusteCuentaServicio --> ITransaccionBD
+    AjusteCuentaServicio --> IContextoUsuarioActual
+
+    ActividadServicio --> IActividadRepositorio
+    ActividadServicio --> IInscripcionRepositorio
+    ActividadServicio --> ITransaccionBD
+    ActividadServicio --> IContextoUsuarioActual
+
+    InscripcionServicio --> ICuotaClienteRepositorio
+    InscripcionServicio --> IActividadRepositorio
+    InscripcionServicio --> IInscripcionRepositorio
+    InscripcionServicio --> IClienteRepositorio
+    InscripcionServicio --> ITransaccionBD
+    InscripcionServicio --> IContextoUsuarioActual
+
+    CuotaServicio --> ICuotaRepositorio
+    CuotaServicio --> IContextoUsuarioActual
+
+    UsuarioServicio --> IUsuarioRepositorio
+    UsuarioServicio --> IEmpleadoRepositorio
+    UsuarioServicio --> IPersonaRepositorio
+    UsuarioServicio --> IGrupoRepositorio
+    UsuarioServicio --> IAccionRepositorio
+    UsuarioServicio --> IAuditoriaRepositorio
+    UsuarioServicio --> ITransaccionBD
+    UsuarioServicio --> IContextoUsuarioActual
+
+    GrupoServicio --> IGrupoRepositorio
+    GrupoServicio --> IAccionRepositorio
+    GrupoServicio --> IContextoUsuarioActual
+
+    AuditoriaServicio --> IAuditoriaRepositorio
+    AuditoriaServicio --> IContextoUsuarioActual
+
+    ReporteServicio --> IReporteRepositorio
+    ReporteServicio --> IContextoUsuarioActual
+
+    RespaldoServicio --> IRespaldoRepositorio
+    RespaldoServicio --> IContextoUsuarioActual
+
+    InicializadorDatosServicio --> ITipoMovimientoRepositorio
+    InicializadorDatosServicio --> ICuotaRepositorio
+    InicializadorDatosServicio --> IAccionRepositorio
+    InicializadorDatosServicio --> IGrupoRepositorio
+    InicializadorDatosServicio --> ITransaccionBD
+
+    %% =========================================================================
+    %% REALIZACION DE INTERFACES Y PERSISTENCIA (REPOSITORIOS -> DBCONTEXT)
+    %% =========================================================================
+
+    ITransaccionBD <|.. TransaccionBD
+    IClienteRepositorio <|.. ClienteRepositorio
+    IPersonaRepositorio <|.. PersonaRepositorio
+    IEmpleadoRepositorio <|.. EmpleadoRepositorio
+    IUsuarioRepositorio <|.. UsuarioRepositorio
+    IGrupoRepositorio <|.. GrupoRepositorio
+    IAccionRepositorio <|.. AccionRepositorio
+    IActividadRepositorio <|.. ActividadRepositorio
+    IInscripcionRepositorio <|.. InscripcionRepositorio
+    ICuotaRepositorio <|.. CuotaRepositorio
+    ICuotaClienteRepositorio <|.. CuotaClienteRepositorio
+    ICuentaCorrienteRepositorio <|.. CuentaCorrienteRepositorio
+    IMovimientoRepositorio <|.. MovimientoRepositorio
+    ITipoMovimientoRepositorio <|.. TipoMovimientoRepositorio
+    IComprobanteRepositorio <|.. ComprobanteRepositorio
+    IAjusteCuentaRepositorio <|.. AjusteCuentaRepositorio
+    IAuditoriaRepositorio <|.. AuditoriaRepositorio
+    IReporteRepositorio <|.. ReporteRepositorio
+    IRespaldoRepositorio <|.. RespaldoRepositorio
+
+    TransaccionBD --> GymFlowDbContext
+    ClienteRepositorio --> GymFlowDbContext
+    PersonaRepositorio --> GymFlowDbContext
+    EmpleadoRepositorio --> GymFlowDbContext
+    UsuarioRepositorio --> GymFlowDbContext
+    GrupoRepositorio --> GymFlowDbContext
+    AccionRepositorio --> GymFlowDbContext
+    ActividadRepositorio --> GymFlowDbContext
+    InscripcionRepositorio --> GymFlowDbContext
+    CuotaRepositorio --> GymFlowDbContext
+    CuotaClienteRepositorio --> GymFlowDbContext
+    CuentaCorrienteRepositorio --> GymFlowDbContext
+    MovimientoRepositorio --> GymFlowDbContext
+    TipoMovimientoRepositorio --> GymFlowDbContext
+    ComprobanteRepositorio --> GymFlowDbContext
+    AjusteCuentaRepositorio --> GymFlowDbContext
+    AuditoriaRepositorio --> GymFlowDbContext
+    ReporteRepositorio --> GymFlowDbContext
+
+    %% =========================================================================
+    %% NOTAS DE PATRONES DE DISENO
+    %% =========================================================================
+    note for ComponentePermiso "Patron Composite: ComponentePermiso (Component), Grupo (Composite con Acciones y Subgrupos DAG) y Accion (Leaf)"
+    note for CobroFacade "Patron Facade: simplifica el flujo de cobro para FrmCobro coordinando ClienteServicio, CobroServicio y CuentaCorrienteServicio"
+    note for SesionActual "Patrones Singleton (Lazy thread-safe) y Observer Subject (evento PermisosActualizados notificado a FrmPrincipal)"

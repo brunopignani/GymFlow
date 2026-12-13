@@ -1,0 +1,3 @@
+sqlcmd -i limpialog.sql -S vmp\MSSQLEXPRESS
+sqlcmd -i backup.sql -S vmp\MSSQLEXPRESS
+zipear.bat

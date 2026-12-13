@@ -105,12 +105,21 @@ namespace GymFlow.Aplicacion
                     return false;
                 }
 
+                bool requiereNotaVentaNuevoPeriodo = resumen.EstadoCuota == EstadosCliente.Vencido
+                    && resumen.NotaVentaContabilizada
+                    && resumen.Saldo <= 0m;
+
+                DateTime? periodoNotaVenta = requiereNotaVentaNuevoPeriodo
+                    ? (DateTime?)ObtenerPrimerPeriodoSiguienteLibre(cuotaCliente.Id, hoy)
+                    : null;
+
                 if (!_debitoMensualServicio.AsegurarNotaVentaDelPeriodo(
                     cuenta,
                     cuotaCliente,
                     resumen.PrecioCuota,
                     tipoDebito,
-                    hoy))
+                    hoy,
+                    periodoNotaVenta))
                 {
                     _transaccion.RevertirTransaccion();
                     return false;
@@ -259,10 +268,20 @@ namespace GymFlow.Aplicacion
                 deudaPendiente = cuota.Precio;
             }
 
+            string estadoCuota = ClienteServicio.DeterminarEstadoCuota(cuotaCliente, fecha);
+            bool renovacionConNotaContabilizada = !inconsistencia
+                && estadoCuota == EstadosCliente.Vencido
+                && notaContabilizada
+                && saldo <= 0m;
+
             decimal minimo;
             if (inconsistencia)
             {
                 minimo = 0m;
+            }
+            else if (renovacionConNotaContabilizada)
+            {
+                minimo = Math.Max(0m, saldo + cuota.Precio);
             }
             else if (notaContabilizada)
             {
@@ -273,7 +292,6 @@ namespace GymFlow.Aplicacion
                 minimo = Math.Max(0m, saldo + deudaPendiente);
             }
 
-            string estadoCuota = ClienteServicio.DeterminarEstadoCuota(cuotaCliente, fecha);
             MotivoBloqueoCobro motivoBloqueo;
 
             if (inconsistencia)
@@ -310,6 +328,18 @@ namespace GymFlow.Aplicacion
                 TieneInconsistenciaContable = inconsistencia,
                 NotaVentaDelPeriodo = notaVenta
             };
+        }
+
+        private DateTime ObtenerPrimerPeriodoSiguienteLibre(int cuotaClienteId, DateTime fecha)
+        {
+            DateTime periodo = new DateTime(fecha.Year, fecha.Month, 1).AddMonths(1);
+
+            while (_comprobanteRepositorio.ObtenerNotaVentaPorCuotaYPeriodo(cuotaClienteId, periodo) != null)
+            {
+                periodo = periodo.AddMonths(1);
+            }
+
+            return periodo;
         }
 
         private string GenerarNumeroRecibo()
