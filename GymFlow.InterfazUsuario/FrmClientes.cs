@@ -49,7 +49,26 @@ namespace GymFlow.InterfazUsuario
             _estadosMostrados = new List<EstadoCliente>();
 
             InitializeComponent();
-            CargarClientes();
+            AplicarPermisos();
+            if (SesionActual.Instancia.TienePermiso(CodigosPermiso.ClientesVer))
+            {
+                CargarClientes();
+            }
+        }
+
+        private void AplicarPermisos()
+        {
+            bool puedeVer = SesionActual.Instancia.TienePermiso(CodigosPermiso.ClientesVer);
+            this.cmbFiltro.Enabled = puedeVer;
+            this.txtFiltroDni.Enabled = puedeVer;
+            this.txtFiltroNombre.Enabled = puedeVer;
+            this.txtFiltroApellido.Enabled = puedeVer;
+            this.btnLimpiarFiltros.Enabled = puedeVer;
+            this.dgvClientes.Enabled = puedeVer;
+
+            this.btnAlta.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.ClientesAlta);
+            this.btnModificar.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.ClientesModificar);
+            this.btnBaja.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.ClientesBaja);
         }
 
         private void InitializeComponent()

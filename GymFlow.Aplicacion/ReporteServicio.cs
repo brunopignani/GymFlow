@@ -21,7 +21,7 @@ namespace GymFlow.Aplicacion
 
         public ReporteFinancieroDto ObtenerReporteFinanciero(FiltroReporteFinanciero filtro)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ReportesVer))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ReporteFinancieroVer))
             {
                 return null;
             }
@@ -194,7 +194,7 @@ namespace GymFlow.Aplicacion
             FiltroReporteOcupacion filtro,
             DateTime? fechaReferencia = null)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ReportesVer))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ReporteOcupacionVer))
             {
                 return null;
             }
@@ -426,7 +426,7 @@ namespace GymFlow.Aplicacion
 
         public FiltrosFinancierosDto ObtenerFiltrosFinancieros()
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ReportesVer))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ReporteFinancieroVer))
             {
                 return new FiltrosFinancierosDto();
             }
@@ -449,7 +449,7 @@ namespace GymFlow.Aplicacion
 
         public List<OpcionFiltroActividadDto> ObtenerActividadesParaFiltro()
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ReportesVer))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ReporteOcupacionVer))
             {
                 return new List<OpcionFiltroActividadDto>();
             }

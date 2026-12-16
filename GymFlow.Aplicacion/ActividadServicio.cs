@@ -30,7 +30,14 @@ namespace GymFlow.Aplicacion
 
         public List<Actividad> GetAllActividades()
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ActividadesGestionar))
+            if (!Autorizacion.TieneAlguno(
+                _contextoUsuario,
+                CodigosPermiso.ActividadesVer,
+                CodigosPermiso.ActividadesModificar,
+                CodigosPermiso.ActividadesBaja,
+                CodigosPermiso.InscripcionesVer,
+                CodigosPermiso.InscripcionesAlta,
+                CodigosPermiso.InscripcionesBaja))
             {
                 return new List<Actividad>();
             }
@@ -40,7 +47,7 @@ namespace GymFlow.Aplicacion
 
         public bool AddActividad(Actividad actividad)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ActividadesGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ActividadesAlta))
             {
                 return false;
             }
@@ -60,7 +67,7 @@ namespace GymFlow.Aplicacion
 
         public bool UpdateActividad(Actividad actividad)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ActividadesGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ActividadesModificar))
             {
                 return false;
             }
@@ -111,7 +118,7 @@ namespace GymFlow.Aplicacion
 
         public bool DeleteActividad(int id)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ActividadesGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ActividadesBaja))
             {
                 return false;
             }

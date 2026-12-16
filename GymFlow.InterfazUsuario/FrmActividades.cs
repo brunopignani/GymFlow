@@ -54,7 +54,25 @@ namespace GymFlow.InterfazUsuario
             _inscripcionesMostradas = new List<Inscripcion>();
 
             InitializeComponent();
-            CargarActividades();
+            AplicarPermisos();
+            if (SesionActual.Instancia.TienePermiso(CodigosPermiso.ActividadesVer))
+            {
+                CargarActividades();
+            }
+        }
+
+        private void AplicarPermisos()
+        {
+            bool puedeVer = SesionActual.Instancia.TienePermiso(CodigosPermiso.ActividadesVer);
+            this.txtFiltroNombreAct.Enabled = puedeVer;
+            this.txtFiltroCapacidad.Enabled = puedeVer;
+            this.btnLimpiarFiltrosAct.Enabled = puedeVer;
+            this.dgvActividades.Enabled = puedeVer;
+
+            this.btnAlta.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.ActividadesAlta);
+            this.btnModificar.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.ActividadesModificar);
+            this.btnEliminar.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.ActividadesBaja);
+            this.btnDesinscribir.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.InscripcionesBaja);
         }
 
         private void InitializeComponent()

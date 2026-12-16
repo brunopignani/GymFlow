@@ -1,4 +1,5 @@
 using GymFlow.Aplicacion;
+using GymFlow.Dominio;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -68,8 +69,21 @@ namespace GymFlow.InterfazUsuario
             _reporteServicio = reporteServicio;
 
             InitializeComponent();
-            CargarFiltrosDisponibles();
-            ConsultarReporte();
+            AplicarPermisos();
+            if (SesionActual.Instancia.TienePermiso(CodigosPermiso.ReporteFinancieroVer))
+            {
+                CargarFiltrosDisponibles();
+                ConsultarReporte();
+            }
+        }
+
+        private void AplicarPermisos()
+        {
+            bool puedeVer = SesionActual.Instancia.TienePermiso(CodigosPermiso.ReporteFinancieroVer);
+            bool puedeExportar = SesionActual.Instancia.TienePermiso(CodigosPermiso.ReporteFinancieroExportar);
+
+            this.btnConsultar.Enabled = puedeVer;
+            this.btnExportarCsv.Enabled = _ultimoReporte != null && puedeExportar;
         }
 
         private void InitializeComponent()
@@ -522,7 +536,7 @@ namespace GymFlow.InterfazUsuario
             finally
             {
                 this.Cursor = Cursors.Default;
-                this.btnConsultar.Enabled = true;
+                this.btnConsultar.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.ReporteFinancieroVer);
             }
         }
 
@@ -587,7 +601,7 @@ namespace GymFlow.InterfazUsuario
                 ? $"Período {reporte.Desde:dd/MM/yyyy} a {reporte.Hasta:dd/MM/yyyy} — No se registraron movimientos financieros."
                 : $"Período {reporte.Desde:dd/MM/yyyy} a {reporte.Hasta:dd/MM/yyyy} — {reporte.EvolucionMensual.Count} mes(es) analizado(s).";
 
-            this.btnExportarCsv.Enabled = true;
+            this.btnExportarCsv.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.ReporteFinancieroExportar);
             this.pnlGraficoEvolucion.Invalidate();
             this.pnlGraficoMetodos.Invalidate();
         }

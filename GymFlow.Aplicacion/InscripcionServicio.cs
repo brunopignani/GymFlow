@@ -36,7 +36,7 @@ namespace GymFlow.Aplicacion
 
         public bool InscribirCliente(int clienteId, int actividadId)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.InscripcionesGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.InscripcionesAlta))
             {
                 return false;
             }
@@ -98,7 +98,7 @@ namespace GymFlow.Aplicacion
 
         public bool DesinscribirCliente(int clienteId, int actividadId)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.InscripcionesGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.InscripcionesBaja))
             {
                 return false;
             }
@@ -134,7 +134,12 @@ namespace GymFlow.Aplicacion
 
         public List<Inscripcion> GetInscripcionesByActividad(int actId)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.InscripcionesGestionar))
+            if (!Autorizacion.TieneAlguno(
+                _contextoUsuario,
+                CodigosPermiso.InscripcionesVer,
+                CodigosPermiso.InscripcionesAlta,
+                CodigosPermiso.InscripcionesBaja,
+                CodigosPermiso.ActividadesVer))
             {
                 return new List<Inscripcion>();
             }
@@ -144,7 +149,12 @@ namespace GymFlow.Aplicacion
 
         public List<Inscripcion> GetInscripcionesByCliente(int cliId)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.InscripcionesGestionar))
+            if (!Autorizacion.TieneAlguno(
+                _contextoUsuario,
+                CodigosPermiso.InscripcionesVer,
+                CodigosPermiso.InscripcionesAlta,
+                CodigosPermiso.InscripcionesBaja,
+                CodigosPermiso.ActividadesVer))
             {
                 return new List<Inscripcion>();
             }

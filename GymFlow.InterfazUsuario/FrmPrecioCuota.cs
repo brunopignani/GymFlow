@@ -25,6 +25,14 @@ namespace GymFlow.InterfazUsuario
             _cuotaServicio = cuotaServicio;
             InitializeComponent();
             CargarPrecioActual();
+            AplicarPermisos();
+        }
+
+        private void AplicarPermisos()
+        {
+            bool puedeEditar = SesionActual.Instancia.TienePermiso(CodigosPermiso.CuotaEditarPrecio);
+            this.txtNuevoPrecio.ReadOnly = !puedeEditar;
+            this.btnGuardar.Enabled = this.btnGuardar.Enabled && puedeEditar;
         }
 
         private void InitializeComponent()

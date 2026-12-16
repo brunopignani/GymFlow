@@ -952,6 +952,66 @@ namespace GymFlow.Tests
         {
             return _datos.Modulos.ToList();
         }
+
+        public int EliminarAccionesObsoletas(ISet<string> codigosVigentes)
+        {
+            HashSet<string> vigentes = new HashSet<string>(
+                codigosVigentes ?? Enumerable.Empty<string>(),
+                StringComparer.OrdinalIgnoreCase);
+
+            List<Accion> obsoletas = _datos.Acciones
+                .Where(a => !vigentes.Contains(a.Codigo))
+                .ToList();
+
+            if (obsoletas.Count > 0)
+            {
+                HashSet<int> idsObsoletos = new HashSet<int>(obsoletas.Select(a => a.Id));
+
+                foreach (Grupo grupo in _datos.Grupos)
+                {
+                    foreach (Accion accion in grupo.Acciones.Where(a => idsObsoletos.Contains(a.Id)).ToList())
+                    {
+                        grupo.Acciones.Remove(accion);
+                    }
+                }
+
+                foreach (Usuario usuario in _datos.Usuarios)
+                {
+                    foreach (Accion accion in usuario.AccionesDirectas.Where(a => idsObsoletos.Contains(a.Id)).ToList())
+                    {
+                        usuario.AccionesDirectas.Remove(accion);
+                    }
+                }
+
+                foreach (Formulario formulario in _datos.Formularios)
+                {
+                    foreach (Accion accion in formulario.Acciones.Where(a => idsObsoletos.Contains(a.Id)).ToList())
+                    {
+                        formulario.Acciones.Remove(accion);
+                    }
+                }
+
+                foreach (Accion accion in obsoletas)
+                {
+                    _datos.Acciones.Remove(accion);
+                }
+            }
+
+            List<Formulario> formulariosVacios = _datos.Formularios
+                .Where(f => f.Acciones.Count == 0)
+                .ToList();
+
+            foreach (Formulario formulario in formulariosVacios)
+            {
+                foreach (Modulo modulo in _datos.Modulos)
+                {
+                    modulo.Formularios.Remove(formulario);
+                }
+                _datos.Formularios.Remove(formulario);
+            }
+
+            return obsoletas.Count;
+        }
     }
 
     public class AuditoriaRepositorioEnMemoria : IAuditoriaRepositorio

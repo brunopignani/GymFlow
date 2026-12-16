@@ -1,4 +1,5 @@
 using GymFlow.Aplicacion;
+using GymFlow.Dominio;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -29,6 +30,14 @@ namespace GymFlow.InterfazUsuario
             _respaldoServicio = respaldoServicio;
             InitializeComponent();
             CargarBaseActual();
+            AplicarPermisos();
+        }
+
+        private void AplicarPermisos()
+        {
+            bool baseCargada = !string.IsNullOrWhiteSpace(_nombreBaseActual);
+            this.btnGenerarRespaldo.Enabled = baseCargada && SesionActual.Instancia.TienePermiso(CodigosPermiso.RespaldoGenerar);
+            this.btnRestaurarRespaldo.Enabled = baseCargada && SesionActual.Instancia.TienePermiso(CodigosPermiso.RespaldoRestaurar);
         }
 
         private void InitializeComponent()
@@ -325,8 +334,8 @@ namespace GymFlow.InterfazUsuario
         private void EstablecerEstadoOcupado(bool ocupado)
         {
             this.UseWaitCursor = ocupado;
-            this.btnGenerarRespaldo.Enabled = !ocupado;
-            this.btnRestaurarRespaldo.Enabled = !ocupado;
+            this.btnGenerarRespaldo.Enabled = !ocupado && SesionActual.Instancia.TienePermiso(CodigosPermiso.RespaldoGenerar);
+            this.btnRestaurarRespaldo.Enabled = !ocupado && SesionActual.Instancia.TienePermiso(CodigosPermiso.RespaldoRestaurar);
             this.btnCerrar.Enabled = !ocupado;
             Application.DoEvents();
         }

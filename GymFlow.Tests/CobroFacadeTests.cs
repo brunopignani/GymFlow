@@ -99,7 +99,7 @@ namespace GymFlow.Tests
         }
 
         [TestMethod]
-        public void BuscarClienteParaCobro_SinPermisoClientes_RetornaNoEncontrado()
+        public void BuscarClienteParaCobro_ConSoloPermisoCobroRegistrar_EncuentraClienteYResumen()
         {
             DatosEnMemoria datos = DatosEnMemoria.CrearBase();
             CobroFacade facade = CrearFacade(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.CobroRegistrar));
@@ -107,9 +107,9 @@ namespace GymFlow.Tests
             ResultadoConsultaCobro consulta = facade.BuscarClienteParaCobro(10111222);
 
             Assert.IsNotNull(consulta);
-            Assert.IsFalse(consulta.ClienteEncontrado);
-            Assert.IsNull(consulta.Cliente);
-            Assert.IsNull(consulta.Resumen);
+            Assert.IsTrue(consulta.ClienteEncontrado);
+            Assert.IsNotNull(consulta.Cliente);
+            Assert.IsNotNull(consulta.Resumen);
         }
 
         [TestMethod]
@@ -174,19 +174,19 @@ namespace GymFlow.Tests
         }
 
         [TestMethod]
-        public void RegistrarCobro_SinPermisoCuentaCorriente_RegistraCobroConReciboNulo()
+        public void RegistrarCobro_ConSoloPermisoCobroRegistrar_RegistraCobroYRetornaRecibo()
         {
             DatosEnMemoria datos = DatosEnMemoria.CrearBase();
             PrepararCuotaPendiente(datos);
             CobroFacade facade = CrearFacade(
                 datos,
-                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ClientesGestionar, CodigosPermiso.CobroRegistrar));
+                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.CobroRegistrar));
 
             ResultadoRegistroCobro resultado = facade.RegistrarCobro(1, 10, 1000m, "Transferencia");
 
             Assert.IsNotNull(resultado);
             Assert.IsTrue(resultado.Registrado);
-            Assert.IsNull(resultado.Recibo);
+            Assert.IsNotNull(resultado.Recibo);
             Assert.IsNotNull(resultado.ResumenActualizado);
             Assert.AreEqual(0m, resultado.ResumenActualizado.Saldo);
             Assert.AreEqual(1, datos.Comprobantes.OfType<ReciboPago>().Count());

@@ -22,7 +22,9 @@ namespace GymFlow.Aplicacion
                 "Mostrador",
                 new[]
                 {
-                    ("Inscripción a actividades", CodigosPermiso.InscripcionesGestionar, "Gestionar inscripciones"),
+                    ("Inscripción a actividades", CodigosPermiso.InscripcionesVer, "Consultar inscripciones"),
+                    ("Inscripción a actividades", CodigosPermiso.InscripcionesAlta, "Inscribir cliente"),
+                    ("Inscripción a actividades", CodigosPermiso.InscripcionesBaja, "Desinscribir cliente"),
                     ("Autoingreso", CodigosPermiso.AutoingresoUsar, "Validar autoingreso")
                 }
             ),
@@ -30,8 +32,15 @@ namespace GymFlow.Aplicacion
                 "Gestión",
                 new[]
                 {
-                    ("Gestionar clientes", CodigosPermiso.ClientesGestionar, "Gestionar clientes"),
-                    ("Gestionar actividades", CodigosPermiso.ActividadesGestionar, "Gestionar actividades"),
+                    ("Gestionar clientes", CodigosPermiso.ClientesVer, "Consultar clientes"),
+                    ("Gestionar clientes", CodigosPermiso.ClientesAlta, "Alta de cliente"),
+                    ("Gestionar clientes", CodigosPermiso.ClientesModificar, "Modificar cliente"),
+                    ("Gestionar clientes", CodigosPermiso.ClientesBaja, "Baja de cliente"),
+                    ("Gestionar actividades", CodigosPermiso.ActividadesVer, "Consultar actividades"),
+                    ("Gestionar actividades", CodigosPermiso.ActividadesAlta, "Alta de actividad"),
+                    ("Gestionar actividades", CodigosPermiso.ActividadesModificar, "Modificar actividad"),
+                    ("Gestionar actividades", CodigosPermiso.ActividadesBaja, "Baja de actividad"),
+                    ("Precio de cuota mensual", CodigosPermiso.CuotaVer, "Consultar precio de cuota mensual"),
                     ("Precio de cuota mensual", CodigosPermiso.CuotaEditarPrecio, "Editar precio de cuota mensual")
                 }
             ),
@@ -48,30 +57,55 @@ namespace GymFlow.Aplicacion
                 }
             ),
             (
-                "Seguridad",
-                new[]
-                {
-                    ("Gestionar usuarios", CodigosPermiso.UsuariosGestionar, "Gestionar usuarios"),
-                    ("Gestionar grupos", CodigosPermiso.GruposGestionar, "Gestionar grupos"),
-                    ("Auditoría", CodigosPermiso.AuditoriaVer, "Consultar auditoría del sistema"),
-                    ("Resguardo y restauración", CodigosPermiso.RespaldoGestionar, "Generar resguardos y restaurar base de datos")
-                }
-            ),
-            (
                 "Reportes",
                 new[]
                 {
-                    ("Reportes de gestión", CodigosPermiso.ReportesVer, "Consultar reportes de gestión")
+                    ("Reporte de ocupación y morosidad", CodigosPermiso.ReporteOcupacionVer, "Consultar reporte de ocupación y morosidad"),
+                    ("Reporte de ocupación y morosidad", CodigosPermiso.ReporteOcupacionExportar, "Exportar reporte de ocupación y morosidad"),
+                    ("Reporte financiero", CodigosPermiso.ReporteFinancieroVer, "Consultar reporte financiero"),
+                    ("Reporte financiero", CodigosPermiso.ReporteFinancieroExportar, "Exportar reporte financiero")
+                }
+            ),
+            (
+                "Seguridad",
+                new[]
+                {
+                    ("Gestionar usuarios", CodigosPermiso.UsuariosVer, "Consultar usuarios"),
+                    ("Gestionar usuarios", CodigosPermiso.UsuariosAlta, "Alta de usuario"),
+                    ("Gestionar usuarios", CodigosPermiso.UsuariosModificar, "Modificar usuario"),
+                    ("Gestionar usuarios", CodigosPermiso.UsuariosBaja, "Baja de usuario"),
+                    ("Gestionar usuarios", CodigosPermiso.UsuariosReactivar, "Reactivar usuario"),
+                    ("Gestionar usuarios", CodigosPermiso.UsuariosResetearClave, "Resetear clave de usuario"),
+                    ("Gestionar usuarios", CodigosPermiso.UsuariosAsignarPermisos, "Asignar permisos a usuario"),
+                    ("Gestionar grupos", CodigosPermiso.GruposVer, "Consultar grupos"),
+                    ("Gestionar grupos", CodigosPermiso.GruposAlta, "Alta de grupo"),
+                    ("Gestionar grupos", CodigosPermiso.GruposModificar, "Modificar grupo"),
+                    ("Gestionar grupos", CodigosPermiso.GruposCambiarEstado, "Activar / desactivar grupo"),
+                    ("Gestionar grupos", CodigosPermiso.GruposEliminar, "Eliminar grupo"),
+                    ("Gestionar grupos", CodigosPermiso.GruposAsignarPermisos, "Asignar permisos y subgrupos"),
+                    ("Auditoría", CodigosPermiso.AuditoriaSesionesVer, "Consultar auditoría de sesiones"),
+                    ("Auditoría", CodigosPermiso.AuditoriaClientesVer, "Consultar auditoría de clientes"),
+                    ("Resguardo y restauración", CodigosPermiso.RespaldoGenerar, "Generar resguardo de base de datos"),
+                    ("Resguardo y restauración", CodigosPermiso.RespaldoRestaurar, "Restaurar base de datos")
                 }
             )
         };
 
         private static readonly string[] PermisosRecepcionista =
         {
-            CodigosPermiso.ClientesGestionar,
-            CodigosPermiso.ActividadesGestionar,
-            CodigosPermiso.InscripcionesGestionar,
+            CodigosPermiso.InscripcionesVer,
+            CodigosPermiso.InscripcionesAlta,
+            CodigosPermiso.InscripcionesBaja,
             CodigosPermiso.AutoingresoUsar,
+            CodigosPermiso.ClientesVer,
+            CodigosPermiso.ClientesAlta,
+            CodigosPermiso.ClientesModificar,
+            CodigosPermiso.ClientesBaja,
+            CodigosPermiso.ActividadesVer,
+            CodigosPermiso.ActividadesAlta,
+            CodigosPermiso.ActividadesModificar,
+            CodigosPermiso.ActividadesBaja,
+            CodigosPermiso.CuotaVer,
             CodigosPermiso.CobroRegistrar,
             CodigosPermiso.CuentaCorrienteVer,
             CodigosPermiso.DebitoMensualEmitir,
@@ -100,8 +134,9 @@ namespace GymFlow.Aplicacion
             {
                 AsegurarTiposMovimiento();
                 AsegurarCuotaMensual();
-                List<Accion> accionesNuevas = AsegurarCatalogoSeguridad();
-                AsegurarGruposBase(accionesNuevas);
+                int obsoletasEliminadas = LimpiarCatalogoObsoleto();
+                AsegurarCatalogoSeguridad();
+                AsegurarGruposBase(obsoletasEliminadas > 0);
 
                 _transaccion.ConfirmarTransaccion();
             }
@@ -149,6 +184,15 @@ namespace GymFlow.Aplicacion
                     throw new InvalidOperationException("No se pudo crear la cuota base 'Mensual'.");
                 }
             }
+        }
+
+        private int LimpiarCatalogoObsoleto()
+        {
+            HashSet<string> codigosVigentes = new HashSet<string>(
+                CatalogoSeguridad.SelectMany(m => m.Acciones.Select(a => a.Codigo)),
+                StringComparer.OrdinalIgnoreCase);
+
+            return _accionRepositorio.EliminarAccionesObsoletas(codigosVigentes);
         }
 
         private List<Accion> AsegurarCatalogoSeguridad()
@@ -218,7 +262,7 @@ namespace GymFlow.Aplicacion
             return accionesNuevas;
         }
 
-        private void AsegurarGruposBase(List<Accion> accionesNuevas)
+        private void AsegurarGruposBase(bool huboLimpiezaObsoletos)
         {
             List<Accion> todasLasAcciones = _accionRepositorio.GetAllAccionesConFormularioYModulo();
             Grupo administradorExistente = _grupoRepositorio.GetGrupoByNombre(NombresGrupo.Administrador);
@@ -247,7 +291,7 @@ namespace GymFlow.Aplicacion
                     throw new InvalidOperationException("No se pudo crear el grupo base 'Administrador'.");
                 }
             }
-            else if (accionesNuevas != null && accionesNuevas.Count > 0)
+            else
             {
                 Grupo administrador = _grupoRepositorio.GetGrupoByIdConRelaciones(administradorExistente.Id);
 
@@ -255,23 +299,25 @@ namespace GymFlow.Aplicacion
                 {
                     bool modificado = false;
 
-                    foreach (Accion nueva in accionesNuevas)
+                    foreach (Accion accion in todasLasAcciones)
                     {
-                        if (!administrador.Acciones.Any(a => a.Id == nueva.Id))
+                        if (!administrador.Acciones.Any(a => a.Id == accion.Id))
                         {
-                            administrador.Acciones.Add(nueva);
+                            administrador.Acciones.Add(accion);
                             modificado = true;
                         }
                     }
 
                     if (modificado && !_grupoRepositorio.UpdateGrupo(administrador))
                     {
-                        throw new InvalidOperationException("No se pudo vincular las nuevas acciones al grupo 'Administrador'.");
+                        throw new InvalidOperationException("No se pudo sincronizar las acciones del grupo 'Administrador'.");
                     }
                 }
             }
 
-            if (_grupoRepositorio.GetGrupoByNombre(NombresGrupo.Recepcionista) == null)
+            Grupo recepcionistaExistente = _grupoRepositorio.GetGrupoByNombre(NombresGrupo.Recepcionista);
+
+            if (recepcionistaExistente == null)
             {
                 Grupo recepcionista = new Grupo
                 {
@@ -290,6 +336,32 @@ namespace GymFlow.Aplicacion
                 if (!_grupoRepositorio.AddGrupo(recepcionista))
                 {
                     throw new InvalidOperationException("No se pudo crear el grupo base 'Recepcionista'.");
+                }
+            }
+            else
+            {
+                Grupo recepcionista = _grupoRepositorio.GetGrupoByIdConRelaciones(recepcionistaExistente.Id);
+
+                if (recepcionista != null && (recepcionista.Acciones.Count == 0 || huboLimpiezaObsoletos))
+                {
+                    bool modificado = false;
+
+                    foreach (string codigo in PermisosRecepcionista)
+                    {
+                        Accion accion = todasLasAcciones.First(
+                            a => string.Equals(a.Codigo, codigo, StringComparison.OrdinalIgnoreCase));
+
+                        if (!recepcionista.Acciones.Any(a => a.Id == accion.Id))
+                        {
+                            recepcionista.Acciones.Add(accion);
+                            modificado = true;
+                        }
+                    }
+
+                    if (modificado && !_grupoRepositorio.UpdateGrupo(recepcionista))
+                    {
+                        throw new InvalidOperationException("No se pudo actualizar las acciones del grupo 'Recepcionista'.");
+                    }
                 }
             }
         }

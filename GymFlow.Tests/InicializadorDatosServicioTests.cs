@@ -9,6 +9,72 @@ namespace GymFlow.Tests
     [TestClass]
     public class InicializadorDatosServicioTests
     {
+        private static readonly string[] TodosLosCodigosAtomicos =
+        {
+            CodigosPermiso.InscripcionesVer,
+            CodigosPermiso.InscripcionesAlta,
+            CodigosPermiso.InscripcionesBaja,
+            CodigosPermiso.AutoingresoUsar,
+            CodigosPermiso.ClientesVer,
+            CodigosPermiso.ClientesAlta,
+            CodigosPermiso.ClientesModificar,
+            CodigosPermiso.ClientesBaja,
+            CodigosPermiso.ActividadesVer,
+            CodigosPermiso.ActividadesAlta,
+            CodigosPermiso.ActividadesModificar,
+            CodigosPermiso.ActividadesBaja,
+            CodigosPermiso.CuotaVer,
+            CodigosPermiso.CuotaEditarPrecio,
+            CodigosPermiso.CobroRegistrar,
+            CodigosPermiso.CuentaCorrienteVer,
+            CodigosPermiso.NotaCreditoEmitir,
+            CodigosPermiso.AjusteCuentaRegistrar,
+            CodigosPermiso.DebitoMensualEmitir,
+            CodigosPermiso.MorososBaja,
+            CodigosPermiso.ReporteOcupacionVer,
+            CodigosPermiso.ReporteOcupacionExportar,
+            CodigosPermiso.ReporteFinancieroVer,
+            CodigosPermiso.ReporteFinancieroExportar,
+            CodigosPermiso.UsuariosVer,
+            CodigosPermiso.UsuariosAlta,
+            CodigosPermiso.UsuariosModificar,
+            CodigosPermiso.UsuariosBaja,
+            CodigosPermiso.UsuariosReactivar,
+            CodigosPermiso.UsuariosResetearClave,
+            CodigosPermiso.UsuariosAsignarPermisos,
+            CodigosPermiso.GruposVer,
+            CodigosPermiso.GruposAlta,
+            CodigosPermiso.GruposModificar,
+            CodigosPermiso.GruposCambiarEstado,
+            CodigosPermiso.GruposEliminar,
+            CodigosPermiso.GruposAsignarPermisos,
+            CodigosPermiso.AuditoriaSesionesVer,
+            CodigosPermiso.AuditoriaClientesVer,
+            CodigosPermiso.RespaldoGenerar,
+            CodigosPermiso.RespaldoRestaurar
+        };
+
+        private static readonly string[] CodigosRecepcionistaAtomicos =
+        {
+            CodigosPermiso.InscripcionesVer,
+            CodigosPermiso.InscripcionesAlta,
+            CodigosPermiso.InscripcionesBaja,
+            CodigosPermiso.AutoingresoUsar,
+            CodigosPermiso.ClientesVer,
+            CodigosPermiso.ClientesAlta,
+            CodigosPermiso.ClientesModificar,
+            CodigosPermiso.ClientesBaja,
+            CodigosPermiso.ActividadesVer,
+            CodigosPermiso.ActividadesAlta,
+            CodigosPermiso.ActividadesModificar,
+            CodigosPermiso.ActividadesBaja,
+            CodigosPermiso.CuotaVer,
+            CodigosPermiso.CobroRegistrar,
+            CodigosPermiso.CuentaCorrienteVer,
+            CodigosPermiso.DebitoMensualEmitir,
+            CodigosPermiso.MorososBaja
+        };
+
         private static InicializadorDatosServicio CrearServicio(DatosEnMemoria datos)
         {
             return new InicializadorDatosServicio(
@@ -20,7 +86,7 @@ namespace GymFlow.Tests
         }
 
         [TestMethod]
-        public void Inicializar_BaseVacia_CreaTiposCuotaCatalogoYGruposExactos()
+        public void Inicializar_BaseVacia_CreaTiposCuotaCatalogo41AccionesYGruposExactos()
         {
             DatosEnMemoria datos = new DatosEnMemoria();
             InicializadorDatosServicio servicio = CrearServicio(datos);
@@ -31,67 +97,31 @@ namespace GymFlow.Tests
             Assert.AreEqual(1, datos.Confirmadas);
             Assert.AreEqual(0, datos.Revertidas);
 
-            // Tipos de movimiento
             CollectionAssert.AreEquivalent(
                 new[] { NombresTipoMovimiento.Debito, NombresTipoMovimiento.Credito },
                 datos.Tipos.Select(t => t.Nombre).ToList());
 
-            // Cuota base
             Cuota mensual = datos.Cuotas.Single();
             Assert.AreEqual(CuotaServicio.NombreCuotaMensual, mensual.Nombre);
             Assert.AreEqual(15000m, mensual.Precio);
 
-            // Módulos, formularios y 16 acciones
             CollectionAssert.AreEquivalent(
                 new[] { "Mostrador", "Gestión", "Finanzas", "Seguridad", "Reportes" },
                 datos.Modulos.Select(m => m.Nombre).ToList());
-            Assert.AreEqual(16, datos.Formularios.Count);
-            Assert.AreEqual(16, datos.Acciones.Count);
+            Assert.AreEqual(17, datos.Formularios.Count);
+            Assert.AreEqual(41, datos.Acciones.Count);
+            CollectionAssert.AreEquivalent(TodosLosCodigosAtomicos, datos.Acciones.Select(a => a.Codigo).ToList());
 
-            string[] todosLosCodigos =
-            {
-                CodigosPermiso.ClientesGestionar,
-                CodigosPermiso.ActividadesGestionar,
-                CodigosPermiso.InscripcionesGestionar,
-                CodigosPermiso.AutoingresoUsar,
-                CodigosPermiso.CobroRegistrar,
-                CodigosPermiso.CuentaCorrienteVer,
-                CodigosPermiso.NotaCreditoEmitir,
-                CodigosPermiso.AjusteCuentaRegistrar,
-                CodigosPermiso.DebitoMensualEmitir,
-                CodigosPermiso.MorososBaja,
-                CodigosPermiso.UsuariosGestionar,
-                CodigosPermiso.GruposGestionar,
-                CodigosPermiso.CuotaEditarPrecio,
-                CodigosPermiso.AuditoriaVer,
-                CodigosPermiso.RespaldoGestionar,
-                CodigosPermiso.ReportesVer
-            };
-            CollectionAssert.AreEquivalent(todosLosCodigos, datos.Acciones.Select(a => a.Codigo).ToList());
-
-            // Grupos base
             Assert.AreEqual(2, datos.Grupos.Count);
 
             Grupo administrador = datos.Grupos.Single(g => g.Nombre == NombresGrupo.Administrador);
             Assert.AreEqual(EstadosGrupo.Activo, administrador.Estado);
-            CollectionAssert.AreEquivalent(todosLosCodigos, administrador.ObtenerCodigosPermiso().ToList());
+            CollectionAssert.AreEquivalent(TodosLosCodigosAtomicos, administrador.ObtenerCodigosPermiso().ToList());
 
             Grupo recepcionista = datos.Grupos.Single(g => g.Nombre == NombresGrupo.Recepcionista);
             Assert.AreEqual(EstadosGrupo.Activo, recepcionista.Estado);
-            string[] codigosRecepcionista =
-            {
-                CodigosPermiso.ClientesGestionar,
-                CodigosPermiso.ActividadesGestionar,
-                CodigosPermiso.InscripcionesGestionar,
-                CodigosPermiso.AutoingresoUsar,
-                CodigosPermiso.CobroRegistrar,
-                CodigosPermiso.CuentaCorrienteVer,
-                CodigosPermiso.DebitoMensualEmitir,
-                CodigosPermiso.MorososBaja
-            };
-            CollectionAssert.AreEquivalent(codigosRecepcionista, recepcionista.ObtenerCodigosPermiso().ToList());
+            CollectionAssert.AreEquivalent(CodigosRecepcionistaAtomicos, recepcionista.ObtenerCodigosPermiso().ToList());
 
-            // No crea ningún usuario administrador
             Assert.AreEqual(0, datos.Usuarios.Count);
             Assert.AreEqual(0, datos.Empleados.Count);
         }
@@ -108,81 +138,88 @@ namespace GymFlow.Tests
             Assert.AreEqual(2, datos.Tipos.Count);
             Assert.AreEqual(1, datos.Cuotas.Count);
             Assert.AreEqual(5, datos.Modulos.Count);
-            Assert.AreEqual(16, datos.Formularios.Count);
-            Assert.AreEqual(16, datos.Acciones.Count);
+            Assert.AreEqual(17, datos.Formularios.Count);
+            Assert.AreEqual(41, datos.Acciones.Count);
             Assert.AreEqual(2, datos.Grupos.Count);
-            Assert.AreEqual(16, datos.Grupos.Single(g => g.Nombre == NombresGrupo.Administrador).Acciones.Count);
-            Assert.AreEqual(8, datos.Grupos.Single(g => g.Nombre == NombresGrupo.Recepcionista).Acciones.Count);
+            Assert.AreEqual(41, datos.Grupos.Single(g => g.Nombre == NombresGrupo.Administrador).Acciones.Count);
+            Assert.AreEqual(17, datos.Grupos.Single(g => g.Nombre == NombresGrupo.Recepcionista).Acciones.Count);
         }
 
         [TestMethod]
-        public void Inicializar_ConModificacionesManuales_NoSobrescribePrecioNiGruposExistentes()
+        public void Inicializar_ConModificacionesManuales_RespetaPrecioYRecepcionistaYSincronizaAdmin()
         {
             DatosEnMemoria datos = new DatosEnMemoria();
             InicializadorDatosServicio servicio = CrearServicio(datos);
 
             servicio.Inicializar();
 
-            // Modificación manual del precio de cuota
             Cuota mensual = datos.Cuotas.Single();
             mensual.Precio = 27500m;
 
-            // Modificación manual de Recepcionista (se quita una acción y se desactiva)
             Grupo recepcionista = datos.Grupos.Single(g => g.Nombre == NombresGrupo.Recepcionista);
             Accion quitar = recepcionista.Acciones.Single(a => a.Codigo == CodigosPermiso.MorososBaja);
             recepcionista.Acciones.Remove(quitar);
             recepcionista.Estado = EstadosGrupo.Inactivo;
 
-            // Modificación manual de Administrador (se quita una acción)
             Grupo administrador = datos.Grupos.Single(g => g.Nombre == NombresGrupo.Administrador);
             Accion quitarAdmin = administrador.Acciones.Single(a => a.Codigo == CodigosPermiso.AutoingresoUsar);
             administrador.Acciones.Remove(quitarAdmin);
 
-            // Re-ejecución
             servicio.Inicializar();
 
             Assert.AreEqual(27500m, datos.Cuotas.Single().Precio);
             Assert.AreEqual(EstadosGrupo.Inactivo, recepcionista.Estado);
-            Assert.AreEqual(7, recepcionista.Acciones.Count);
+            Assert.AreEqual(16, recepcionista.Acciones.Count);
             Assert.IsFalse(recepcionista.Acciones.Any(a => a.Codigo == CodigosPermiso.MorososBaja));
-            Assert.AreEqual(15, administrador.Acciones.Count);
-            Assert.IsFalse(administrador.Acciones.Any(a => a.Codigo == CodigosPermiso.AutoingresoUsar));
+            Assert.AreEqual(41, administrador.Acciones.Count);
+            Assert.IsTrue(administrador.Acciones.Any(a => a.Codigo == CodigosPermiso.AutoingresoUsar));
         }
 
         [TestMethod]
-        public void Inicializar_AccionReportesNueva_SeAsignaAAdministradorSoloAlCrearseYRespetaQuitaManual()
+        public void Inicializar_ConCodigosObsoletos_LimpiaObsoletosYReasignaRecepcionistaYAdmin()
         {
             DatosEnMemoria datos = new DatosEnMemoria();
+            Modulo modGestion = new Modulo { Id = 1, Nombre = "Gestión" };
+            Formulario formClientes = new Formulario { Id = 1, Nombre = "Gestionar clientes", ModuloId = 1, Modulo = modGestion };
+            modGestion.Formularios.Add(formClientes);
+            Modulo modReportes = new Modulo { Id = 2, Nombre = "Reportes" };
+            Formulario formReportesViejo = new Formulario { Id = 2, Nombre = "Reportes de gestión", ModuloId = 2, Modulo = modReportes };
+            modReportes.Formularios.Add(formReportesViejo);
+
+            Accion viejaClientes = new Accion { Id = 1, Codigo = "CLIENTES_GESTIONAR", Nombre = "Gestionar clientes", FormularioId = 1, Formulario = formClientes };
+            Accion viejaReportes = new Accion { Id = 2, Codigo = "REPORTES_VER", Nombre = "Consultar reportes", FormularioId = 2, Formulario = formReportesViejo };
+            formClientes.Acciones.Add(viejaClientes);
+            formReportesViejo.Acciones.Add(viejaReportes);
+
+            datos.Modulos.Add(modGestion);
+            datos.Modulos.Add(modReportes);
+            datos.Formularios.Add(formClientes);
+            datos.Formularios.Add(formReportesViejo);
+            datos.Acciones.Add(viejaClientes);
+            datos.Acciones.Add(viejaReportes);
+
+            Grupo admin = new Grupo { Id = 1, Nombre = NombresGrupo.Administrador, Estado = EstadosGrupo.Activo };
+            admin.Acciones.Add(viejaClientes);
+            admin.Acciones.Add(viejaReportes);
+            Grupo recep = new Grupo { Id = 2, Nombre = NombresGrupo.Recepcionista, Estado = EstadosGrupo.Activo };
+            recep.Acciones.Add(viejaClientes);
+            datos.Grupos.Add(admin);
+            datos.Grupos.Add(recep);
+
+            Usuario usr = new Usuario { Id = 1, Nombre = "op", Estado = EstadosUsuario.Activo };
+            usr.AccionesDirectas.Add(viejaClientes);
+            datos.Usuarios.Add(usr);
+
             InicializadorDatosServicio servicio = CrearServicio(datos);
-
-            // Base ya existente con grupo Administrador previo sin el módulo Reportes ni REPORTES_VER
-            datos.Grupos.Add(new Grupo
-            {
-                Id = 1,
-                Nombre = NombresGrupo.Administrador,
-                Descripcion = "Acceso completo al sistema",
-                Estado = EstadosGrupo.Activo
-            });
-
             servicio.Inicializar();
 
-            Grupo administrador = datos.Grupos.Single(g => g.Nombre == NombresGrupo.Administrador);
-            Accion accionReportes = administrador.Acciones.SingleOrDefault(a => a.Codigo == CodigosPermiso.ReportesVer);
-            Assert.IsNotNull(accionReportes);
-            Assert.AreEqual("Consultar reportes de gestión", accionReportes.Nombre);
-
-            Modulo moduloReportes = datos.Modulos.Single(m => m.Nombre == "Reportes");
-            Formulario formReportes = datos.Formularios.Single(f => f.ModuloId == moduloReportes.Id);
-            Assert.AreEqual("Reportes de gestión", formReportes.Nombre);
-
-            // Quita manual posterior del permiso REPORTES_VER al grupo Administrador
-            administrador.Acciones.Remove(accionReportes);
-
-            // Al re-ejecutar, la acción ya existe y no debe volver a reasignarse
-            servicio.Inicializar();
-
-            Assert.IsFalse(administrador.Acciones.Any(a => a.Codigo == CodigosPermiso.ReportesVer));
-            Assert.AreEqual(1, datos.Acciones.Count(a => a.Codigo == CodigosPermiso.ReportesVer));
+            Assert.AreEqual(41, datos.Acciones.Count);
+            Assert.IsFalse(datos.Acciones.Any(a => a.Codigo == "CLIENTES_GESTIONAR" || a.Codigo == "REPORTES_VER"));
+            Assert.IsFalse(datos.Formularios.Any(f => f.Nombre == "Reportes de gestión"));
+            Assert.AreEqual(17, datos.Formularios.Count);
+            Assert.AreEqual(0, usr.AccionesDirectas.Count);
+            CollectionAssert.AreEquivalent(TodosLosCodigosAtomicos, admin.ObtenerCodigosPermiso().ToList());
+            CollectionAssert.AreEquivalent(CodigosRecepcionistaAtomicos, recep.ObtenerCodigosPermiso().ToList());
         }
     }
 }

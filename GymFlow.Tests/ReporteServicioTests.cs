@@ -88,7 +88,7 @@ namespace GymFlow.Tests
 
             ReporteServicio servicio = CrearServicio(
                 datos,
-                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
 
             ReporteFinancieroDto financiero = servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
@@ -141,7 +141,7 @@ namespace GymFlow.Tests
                 EmpleadoId = 10
             });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             ReporteFinancieroDto reporte = servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
                 Desde = new DateTime(2026, 5, 1),
@@ -179,7 +179,7 @@ namespace GymFlow.Tests
                 EmpleadoId = 11
             });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             ReporteFinancieroDto reporte = servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
                 Desde = new DateTime(2026, 6, 1),
@@ -216,7 +216,7 @@ namespace GymFlow.Tests
                 EmpleadoId = 10
             });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             ReporteFinancieroDto reporte = servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
                 Desde = new DateTime(2025, 12, 1),
@@ -263,7 +263,7 @@ namespace GymFlow.Tests
                 EmpleadoId = 11
             });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
 
             // Sin filtro de método de pago
             ReporteFinancieroDto sinFiltro = servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
@@ -337,7 +337,7 @@ namespace GymFlow.Tests
                 EmpleadoId = 11
             });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             ReporteFinancieroDto reporte = servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
                 Desde = new DateTime(2026, 7, 1),
@@ -374,7 +374,7 @@ namespace GymFlow.Tests
                 EmpleadoId = 10
             });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             ReporteFinancieroDto reporte = servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
                 Desde = new DateTime(2026, 8, 1),
@@ -396,7 +396,7 @@ namespace GymFlow.Tests
                 EmpleadoId = 10
             });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             ReporteFinancieroDto reporte = servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
                 Desde = new DateTime(2026, 8, 1),
@@ -418,7 +418,7 @@ namespace GymFlow.Tests
                 Total = 10000m
             });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             ReporteFinancieroDto reporte = servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
                 Desde = new DateTime(2026, 9, 15),
@@ -466,7 +466,7 @@ namespace GymFlow.Tests
                 EmpleadoId = 10
             });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             ReporteFinancieroDto reporte = servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
                 Desde = new DateTime(2025, 11, 15),
@@ -510,7 +510,7 @@ namespace GymFlow.Tests
                 EmpleadoId = 11
             });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             ReporteFinancieroDto reporte = servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
                 Desde = new DateTime(2026, 4, 1),
@@ -531,7 +531,7 @@ namespace GymFlow.Tests
         public void Financiero_DesdePosteriorAHasta_LanzaArgumentException()
         {
             DatosEnMemoria datos = CrearDatosBase();
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
 
             servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
@@ -554,7 +554,7 @@ namespace GymFlow.Tests
                 EmpleadoId = 10
             });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
 
             servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
@@ -578,7 +578,7 @@ namespace GymFlow.Tests
                 CuentaCorrienteId = 100
             });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
                 Desde = new DateTime(2026, 10, 1),
@@ -597,7 +597,7 @@ namespace GymFlow.Tests
                 Total = 10000m
             });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
                 Desde = new DateTime(2026, 10, 1),
@@ -618,7 +618,7 @@ namespace GymFlow.Tests
                 EmpleadoId = 10
             });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
                 Desde = new DateTime(2026, 10, 1),
@@ -638,7 +638,7 @@ namespace GymFlow.Tests
                 Motivo = "Error"
             });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
                 Desde = new DateTime(2026, 10, 1),
@@ -679,7 +679,7 @@ namespace GymFlow.Tests
             datos.Inscripciones.Add(new Inscripcion { Id = 3, ActividadId = 1, ClienteId = 3 });
             datos.Inscripciones.Add(new Inscripcion { Id = 4, ActividadId = 1, ClienteId = 4 });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             ReporteOcupacionMorosidadDto reporte = servicio.ObtenerReporteOcupacionMorosidad(new FiltroReporteOcupacion(), fechaRef);
 
             OcupacionActividadDto act = reporte.Actividades.Single();
@@ -725,7 +725,7 @@ namespace GymFlow.Tests
             datos.Inscripciones.Add(new Inscripcion { Id = 2, ActividadId = 2, ClienteId = 1 });
             datos.Inscripciones.Add(new Inscripcion { Id = 3, ActividadId = 1, ClienteId = 2 });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             ReporteOcupacionMorosidadDto reporte = servicio.ObtenerReporteOcupacionMorosidad(new FiltroReporteOcupacion(), fechaRef);
 
             Assert.AreEqual(3, reporte.TotalInscripciones);
@@ -752,7 +752,7 @@ namespace GymFlow.Tests
             datos.Inscripciones.Add(new Inscripcion { Id = 1, ActividadId = 1, ClienteId = 1 });
             datos.AgregarMovimiento(101, "OTRO_TIPO", 1000m, new AjusteCuenta { FechaEmision = fechaRef, Total = 1000m, EmpleadoId = 10 });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             servicio.ObtenerReporteOcupacionMorosidad(new FiltroReporteOcupacion(), fechaRef);
         }
 
@@ -777,7 +777,7 @@ namespace GymFlow.Tests
             datos.Inscripciones.Add(new Inscripcion { Id = 3, ActividadId = 2, ClienteId = 2 });
             datos.Inscripciones.Add(new Inscripcion { Id = 4, ActividadId = 2, ClienteId = 3 });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
             ReporteOcupacionMorosidadDto reporte = servicio.ObtenerReporteOcupacionMorosidad(new FiltroReporteOcupacion(), fechaRef);
 
             OcupacionActividadDto capCero = reporte.Actividades.Single(a => a.ActividadId == 1);
@@ -802,7 +802,7 @@ namespace GymFlow.Tests
             datos.Actividades.Add(new Actividad { Id = 1, Nombre = "Natación", CapacidadMaxima = 12 });
 
             ReporteRepositorioEnMemoria repo = new ReporteRepositorioEnMemoria(datos);
-            ReporteServicio servicio = new ReporteServicio(repo, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = new ReporteServicio(repo, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
 
             ReporteOcupacionMorosidadDto reporte = servicio.ObtenerReporteOcupacionMorosidad(new FiltroReporteOcupacion());
 
@@ -841,7 +841,7 @@ namespace GymFlow.Tests
             // Yoga: tiene cupos (9 disp), solo activo (Sofia)
             datos.Inscripciones.Add(new Inscripcion { Id = 4, ActividadId = 3, ClienteId = 2 });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
 
             ReporteOcupacionMorosidadDto reporte = servicio.ObtenerReporteOcupacionMorosidad(new FiltroReporteOcupacion
             {
@@ -889,7 +889,7 @@ namespace GymFlow.Tests
             datos.Inscripciones.Add(new Inscripcion { Id = 3, ActividadId = 2, ClienteId = 1 });
             datos.Inscripciones.Add(new Inscripcion { Id = 4, ActividadId = 2, ClienteId = 3 });
 
-            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+            ReporteServicio servicio = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer, CodigosPermiso.ReporteOcupacionVer));
 
             ReporteOcupacionMorosidadDto sinFiltrosDetalle = servicio.ObtenerReporteOcupacionMorosidad(new FiltroReporteOcupacion(), fechaRef);
             ReporteOcupacionMorosidadDto conFiltroDetalle = servicio.ObtenerReporteOcupacionMorosidad(new FiltroReporteOcupacion

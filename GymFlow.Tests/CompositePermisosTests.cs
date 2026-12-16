@@ -143,7 +143,7 @@ namespace GymFlow.Tests
         {
             var usuario = new Usuario { Id = 1, Nombre = "u" };
             Assert.AreEqual(0, usuario.ObtenerPermisosEfectivos().Count);
-            Assert.IsFalse(usuario.TienePermiso(CodigosPermiso.UsuariosGestionar));
+            Assert.IsFalse(usuario.TienePermiso(CodigosPermiso.UsuariosVer));
             Assert.IsFalse(usuario.TienePermiso(null));
         }
 

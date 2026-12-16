@@ -101,7 +101,7 @@ namespace GymFlow.Aplicacion
 
         public List<Cliente> GetAllClientes()
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ClientesGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ClientesVer))
             {
                 return new List<Cliente>();
             }
@@ -111,7 +111,18 @@ namespace GymFlow.Aplicacion
 
         public Cliente GetClienteByDNI(int dni)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ClientesGestionar))
+            if (!Autorizacion.TieneAlguno(
+                _contextoUsuario,
+                CodigosPermiso.ClientesVer,
+                CodigosPermiso.ClientesModificar,
+                CodigosPermiso.ClientesBaja,
+                CodigosPermiso.CobroRegistrar,
+                CodigosPermiso.CuentaCorrienteVer,
+                CodigosPermiso.NotaCreditoEmitir,
+                CodigosPermiso.AjusteCuentaRegistrar,
+                CodigosPermiso.InscripcionesVer,
+                CodigosPermiso.InscripcionesAlta,
+                CodigosPermiso.InscripcionesBaja))
             {
                 return null;
             }
@@ -121,7 +132,7 @@ namespace GymFlow.Aplicacion
 
         public bool AddCliente(Cliente cliente)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ClientesGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ClientesAlta))
             {
                 return false;
             }
@@ -189,7 +200,7 @@ namespace GymFlow.Aplicacion
 
         public bool UpdateCliente(Cliente cliente)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ClientesGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ClientesModificar))
             {
                 return false;
             }
@@ -261,7 +272,7 @@ namespace GymFlow.Aplicacion
 
         public bool DeleteCliente(int id)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ClientesGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ClientesBaja))
             {
                 return false;
             }
@@ -271,7 +282,7 @@ namespace GymFlow.Aplicacion
 
         public ResultadoBajaCliente DeleteClienteConResultado(int id)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ClientesGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ClientesBaja))
             {
                 return ResultadoBajaCliente.SinPermiso;
             }
@@ -382,7 +393,18 @@ namespace GymFlow.Aplicacion
 
         public CuotaCliente GetCuotaActivaByCliente(int clienteId)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ClientesGestionar))
+            if (!Autorizacion.TieneAlguno(
+                _contextoUsuario,
+                CodigosPermiso.ClientesVer,
+                CodigosPermiso.ClientesModificar,
+                CodigosPermiso.ClientesBaja,
+                CodigosPermiso.CobroRegistrar,
+                CodigosPermiso.CuentaCorrienteVer,
+                CodigosPermiso.NotaCreditoEmitir,
+                CodigosPermiso.AjusteCuentaRegistrar,
+                CodigosPermiso.InscripcionesVer,
+                CodigosPermiso.InscripcionesAlta,
+                CodigosPermiso.InscripcionesBaja))
             {
                 return null;
             }
@@ -408,7 +430,7 @@ namespace GymFlow.Aplicacion
 
         public List<EstadoCliente> GetEstadoClientes()
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ClientesGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.ClientesVer))
             {
                 return new List<EstadoCliente>();
             }

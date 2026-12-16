@@ -22,7 +22,12 @@ namespace GymFlow.Aplicacion
 
         public ResumenCuentaCorriente ConsultarCuentaCorriente(int clienteId)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.CuentaCorrienteVer))
+            if (!Autorizacion.TieneAlguno(
+                _contextoUsuario,
+                CodigosPermiso.CuentaCorrienteVer,
+                CodigosPermiso.CobroRegistrar,
+                CodigosPermiso.NotaCreditoEmitir,
+                CodigosPermiso.AjusteCuentaRegistrar))
             {
                 return null;
             }

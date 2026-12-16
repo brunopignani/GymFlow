@@ -250,7 +250,7 @@ namespace GymFlow.Tests
             {
                 ContextoUsuarioEnMemoria.NoAutenticado(),
                 ContextoUsuarioEnMemoria.SinPermisos(),
-                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ClientesGestionar)
+                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ClientesVer)
             })
             {
                 AuditoriaServicio servDenegado = CrearAuditoriaServicio(datos, denegado);
@@ -258,14 +258,18 @@ namespace GymFlow.Tests
                 Assert.AreEqual(0, servDenegado.ConsultarClientes(null, null, null, null, null).Count);
             }
 
-            // Con permiso AUDITORIA_VER
-            AuditoriaServicio servPermitido = CrearAuditoriaServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.AuditoriaVer));
-            Assert.AreEqual(1, servPermitido.ConsultarSesiones(null, null, "admin", EventosAuditoriaSesion.Logout).Count);
-            Assert.AreEqual(1, servPermitido.ConsultarClientes(null, null, "recep", OperacionesAuditoria.Baja, 20111222).Count);
+            // Con permisos atómicos de auditoría
+            AuditoriaServicio servSoloSesiones = CrearAuditoriaServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.AuditoriaSesionesVer));
+            Assert.AreEqual(1, servSoloSesiones.ConsultarSesiones(null, null, "admin", EventosAuditoriaSesion.Logout).Count);
+            Assert.AreEqual(0, servSoloSesiones.ConsultarClientes(null, null, "recep", OperacionesAuditoria.Baja, 20111222).Count);
+
+            AuditoriaServicio servSoloClientes = CrearAuditoriaServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.AuditoriaClientesVer));
+            Assert.AreEqual(0, servSoloClientes.ConsultarSesiones(null, null, "admin", EventosAuditoriaSesion.Logout).Count);
+            Assert.AreEqual(1, servSoloClientes.ConsultarClientes(null, null, "recep", OperacionesAuditoria.Baja, 20111222).Count);
         }
 
         [TestMethod]
-        public void InicializadorDatos_VinculaAuditoriaVerAlAdminExistenteUnaSolaVezSinPisarCambiosManuales()
+        public void InicializadorDatos_SincronizaPermisosAuditoriaAlAdminExistente()
         {
             DatosEnMemoria datos = new DatosEnMemoria();
             InicializadorDatosServicio inicializador = new InicializadorDatosServicio(
@@ -275,25 +279,19 @@ namespace GymFlow.Tests
                 new GrupoRepositorioEnMemoria(datos),
                 new TransaccionEnMemoria(datos));
 
-            // Simular base preexistente sin la acción AUDITORIA_VER
+            // Simular base preexistente sin la acción AUDITORIA_SESIONES_VER
             inicializador.Inicializar();
             Grupo admin = datos.Grupos.Single(g => g.Nombre == NombresGrupo.Administrador);
-            Accion accionAuditoria = datos.Acciones.Single(a => a.Codigo == CodigosPermiso.AuditoriaVer);
-            admin.Acciones.Remove(accionAuditoria);
-            datos.Acciones.Remove(accionAuditoria);
+            Accion accionSesiones = datos.Acciones.Single(a => a.Codigo == CodigosPermiso.AuditoriaSesionesVer);
+            admin.Acciones.Remove(accionSesiones);
+            datos.Acciones.Remove(accionSesiones);
 
-            // Primera ejecución tras incorporar T06: crea la acción y la vincula al Administrador existente
+            // Al volver a inicializar, recrea la acción y sincroniza el grupo Administrador con todas las acciones
             inicializador.Inicializar();
-            Assert.IsTrue(datos.Acciones.Any(a => a.Codigo == CodigosPermiso.AuditoriaVer));
-            Assert.IsTrue(admin.Acciones.Any(a => a.Codigo == CodigosPermiso.AuditoriaVer));
-
-            // Un administrador quita manualmente AUDITORIA_VER del grupo Administrador
-            Accion nuevaAccion = admin.Acciones.Single(a => a.Codigo == CodigosPermiso.AuditoriaVer);
-            admin.Acciones.Remove(nuevaAccion);
-
-            // Arranque posterior: la acción ya existe, no debe volver a agregarse al grupo
-            inicializador.Inicializar();
-            Assert.IsFalse(admin.Acciones.Any(a => a.Codigo == CodigosPermiso.AuditoriaVer));
+            Assert.IsTrue(datos.Acciones.Any(a => a.Codigo == CodigosPermiso.AuditoriaSesionesVer));
+            Assert.IsTrue(datos.Acciones.Any(a => a.Codigo == CodigosPermiso.AuditoriaClientesVer));
+            Assert.IsTrue(admin.Acciones.Any(a => a.Codigo == CodigosPermiso.AuditoriaSesionesVer));
+            Assert.IsTrue(admin.Acciones.Any(a => a.Codigo == CodigosPermiso.AuditoriaClientesVer));
         }
     }
 }

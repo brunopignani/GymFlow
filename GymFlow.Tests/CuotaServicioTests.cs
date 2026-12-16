@@ -17,10 +17,12 @@ namespace GymFlow.Tests
         }
 
         [TestMethod]
-        public void ObtenerCuotaMensual_DevuelveLaCuotaMensual()
+        public void ObtenerCuotaMensual_ConPermisoCuotaVer_DevuelveLaCuotaMensualYDenegaSinPermiso()
         {
             DatosEnMemoria datos = DatosEnMemoria.CrearBase();
-            Cuota cuota = CrearServicio(datos, ContextoUsuarioEnMemoria.SinPermisos()).ObtenerCuotaMensual();
+            Assert.IsNull(CrearServicio(datos, ContextoUsuarioEnMemoria.SinPermisos()).ObtenerCuotaMensual());
+
+            Cuota cuota = CrearServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.CuotaVer)).ObtenerCuotaMensual();
             Assert.IsNotNull(cuota);
             Assert.AreEqual("Mensual", cuota.Nombre);
         }

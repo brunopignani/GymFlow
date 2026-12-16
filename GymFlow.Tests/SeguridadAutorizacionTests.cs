@@ -48,13 +48,22 @@ namespace GymFlow.Tests
 
         private static void SembrarAdministrador(DatosEnMemoria datos, string estadoGrupo = EstadosGrupo.Activo)
         {
-            Accion usuarios = new Accion { Id = 1, Nombre = "Usuarios", Codigo = CodigosPermiso.UsuariosGestionar };
-            Accion grupos = new Accion { Id = 2, Nombre = "Grupos", Codigo = CodigosPermiso.GruposGestionar };
-            datos.Acciones.Add(usuarios);
-            datos.Acciones.Add(grupos);
+            Accion[] accionesAdmin =
+            {
+                new Accion { Id = 1, Nombre = "Usuarios Ver", Codigo = CodigosPermiso.UsuariosVer },
+                new Accion { Id = 2, Nombre = "Usuarios Alta", Codigo = CodigosPermiso.UsuariosAlta },
+                new Accion { Id = 3, Nombre = "Usuarios Asignar", Codigo = CodigosPermiso.UsuariosAsignarPermisos },
+                new Accion { Id = 4, Nombre = "Grupos Ver", Codigo = CodigosPermiso.GruposVer },
+                new Accion { Id = 5, Nombre = "Grupos Alta", Codigo = CodigosPermiso.GruposAlta },
+                new Accion { Id = 6, Nombre = "Grupos Asignar", Codigo = CodigosPermiso.GruposAsignarPermisos }
+            };
+
             Grupo admin = new Grupo { Id = 1, Nombre = NombresGrupo.Administrador, Estado = estadoGrupo };
-            admin.Acciones.Add(usuarios);
-            admin.Acciones.Add(grupos);
+            foreach (Accion accion in accionesAdmin)
+            {
+                datos.Acciones.Add(accion);
+                admin.Acciones.Add(accion);
+            }
             datos.Grupos.Add(admin);
         }
 
@@ -189,7 +198,9 @@ namespace GymFlow.Tests
         {
             DatosEnMemoria datos = DatosEnMemoria.CrearBase();
             Empleado marta = Registrar(datos);
-            UsuarioServicio servicio = CrearUsuarioServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.UsuariosGestionar));
+            UsuarioServicio servicio = CrearUsuarioServicio(
+                datos,
+                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.UsuariosBaja, CodigosPermiso.UsuariosReactivar));
 
             Assert.IsTrue(servicio.DarDeBajaUsuario(marta.Id));
             Assert.IsNull(servicio.Login("marta", "Clave123"));
@@ -203,7 +214,7 @@ namespace GymFlow.Tests
         {
             DatosEnMemoria datos = DatosEnMemoria.CrearBase();
             Empleado marta = Registrar(datos);
-            UsuarioServicio servicio = CrearUsuarioServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.UsuariosGestionar));
+            UsuarioServicio servicio = CrearUsuarioServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.UsuariosResetearClave));
 
             string temporal = servicio.ResetearClave(marta.Id);
 
@@ -222,22 +233,22 @@ namespace GymFlow.Tests
             DatosEnMemoria datos = DatosEnMemoria.CrearBase();
             Empleado marta = Registrar(datos);
             SembrarAdministrador(datos);
-            datos.Acciones.Add(new Accion { Id = 3, Nombre = "Cobro", Codigo = CodigosPermiso.CobroRegistrar });
-            UsuarioServicio servicio = CrearUsuarioServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.UsuariosGestionar));
+            datos.Acciones.Add(new Accion { Id = 10, Nombre = "Cobro", Codigo = CodigosPermiso.CobroRegistrar });
+            UsuarioServicio servicio = CrearUsuarioServicio(datos, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.UsuariosAsignarPermisos));
             int usuarioId = datos.Usuarios.Single().Id;
 
-            Assert.IsTrue(servicio.AsignarPermisosUsuario(marta.Id, new List<int> { 1 }, new List<int> { 3 }));
+            Assert.IsTrue(servicio.AsignarPermisosUsuario(marta.Id, new List<int> { 1 }, new List<int> { 10 }));
             IReadOnlySet<string> permisos = servicio.ObtenerPermisosEfectivos(usuarioId);
-            Assert.IsTrue(permisos.Contains(CodigosPermiso.UsuariosGestionar));
+            Assert.IsTrue(permisos.Contains(CodigosPermiso.UsuariosAsignarPermisos));
             Assert.IsTrue(permisos.Contains(CodigosPermiso.CobroRegistrar));
 
-            Assert.IsTrue(servicio.AsignarPermisosUsuario(marta.Id, new List<int>(), new List<int> { 3 }));
+            Assert.IsTrue(servicio.AsignarPermisosUsuario(marta.Id, new List<int>(), new List<int> { 10 }));
             permisos = servicio.ObtenerPermisosEfectivos(usuarioId);
             Assert.AreEqual(1, permisos.Count);
 
             Assert.IsFalse(servicio.AsignarPermisosUsuario(marta.Id, new List<int> { 1, 1 }, new List<int>()));
             Assert.IsFalse(servicio.AsignarPermisosUsuario(marta.Id, new List<int> { 77 }, new List<int>()));
-            Assert.IsFalse(servicio.AsignarPermisosUsuario(marta.Id, new List<int>(), new List<int> { 3, 3 }));
+            Assert.IsFalse(servicio.AsignarPermisosUsuario(marta.Id, new List<int>(), new List<int> { 10, 10 }));
             Assert.IsFalse(servicio.AsignarPermisosUsuario(marta.Id, new List<int>(), new List<int> { 88 }));
             Assert.AreEqual(1, servicio.ObtenerPermisosEfectivos(usuarioId).Count);
         }
@@ -252,7 +263,7 @@ namespace GymFlow.Tests
             Usuario usuario = datos.Usuarios.Single();
             usuario.Grupos.Add(datos.Grupos.Single());
 
-            Assert.AreEqual(2, servicio.ObtenerPermisosEfectivos(usuario.Id).Count);
+            Assert.AreEqual(6, servicio.ObtenerPermisosEfectivos(usuario.Id).Count);
             Assert.AreEqual(0, servicio.ObtenerPermisosEfectivos(999).Count);
             usuario.Estado = EstadosUsuario.Inactivo;
             Assert.AreEqual(0, servicio.ObtenerPermisosEfectivos(usuario.Id).Count);
@@ -270,7 +281,7 @@ namespace GymFlow.Tests
             Usuario usuario = datos.Usuarios.Single();
             Assert.IsFalse(servicio.ExisteAdministradorActivo());
 
-            usuario.AccionesDirectas.Add(datos.Acciones.Single(a => a.Codigo == CodigosPermiso.UsuariosGestionar));
+            usuario.AccionesDirectas.Add(datos.Acciones.Single(a => a.Codigo == CodigosPermiso.UsuariosAsignarPermisos));
             Assert.IsFalse(servicio.ExisteAdministradorActivo());
 
             usuario.Grupos.Add(datos.Grupos.Single());
@@ -328,6 +339,113 @@ namespace GymFlow.Tests
 
             Assert.IsTrue(resultado);
             Assert.AreEqual(1, d.Comprobantes.OfType<NotaVenta>().Count());
+        }
+
+        [TestMethod]
+        public void GranularidadAtomica_SoloClientesVer_PuedeConsultarPeroNoCrearModificarNiEliminar()
+        {
+            DatosEnMemoria d = DatosEnMemoria.CrearBase();
+            ClienteServicio clientes = CrearClienteServicio(d, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ClientesVer));
+
+            Assert.AreEqual(1, clientes.GetAllClientes().Count);
+            Assert.AreEqual(1, clientes.GetEstadoClientes().Count);
+            Assert.IsNotNull(clientes.GetClienteByDNI(10111222));
+
+            Assert.IsFalse(clientes.AddCliente(new Cliente { Dni = 20111222, Nombre = "Ana", Apellido = "Paz", Telefono = "1234567" }));
+            Assert.IsFalse(clientes.UpdateCliente(new Cliente { Id = 1, Dni = 10111222, Nombre = "Otro", Apellido = "Perez", Telefono = "1234567" }));
+            Assert.IsFalse(clientes.DeleteCliente(1));
+            Assert.AreEqual(ResultadoBajaCliente.SinPermiso, clientes.DeleteClienteConResultado(1));
+        }
+
+        [TestMethod]
+        public void GranularidadAtomica_SoloRespaldoGenerar_PuedeRespaldarPeroNoRestaurar()
+        {
+            RespaldoRepositorioEnMemoria repo = new RespaldoRepositorioEnMemoria
+            {
+                NombreBase = "GymFlowDB_Pruebas",
+                RutaPorDefecto = @"C:\SQLBackups"
+            };
+            RespaldoServicio servicioGenerar = new RespaldoServicio(repo, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.RespaldoGenerar));
+
+            Assert.AreEqual("GymFlowDB_Pruebas", servicioGenerar.ObtenerNombreBaseActual());
+            servicioGenerar.GenerarRespaldo(@"C:\SQLBackups\test.bak");
+            Assert.AreEqual(1, repo.CantidadRespaldos);
+            Assert.ThrowsException<UnauthorizedAccessException>(() => servicioGenerar.RestaurarRespaldo(@"C:\SQLBackups\test.bak"));
+            Assert.AreEqual(0, repo.CantidadRestauraciones);
+
+            RespaldoServicio servicioRestaurar = new RespaldoServicio(repo, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.RespaldoRestaurar));
+            Assert.ThrowsException<UnauthorizedAccessException>(() => servicioRestaurar.GenerarRespaldo(@"C:\SQLBackups\test2.bak"));
+            Assert.AreEqual(1, repo.CantidadRespaldos);
+        }
+
+        [TestMethod]
+        public void GranularidadAtomica_SoloGruposVer_PuedeConsultarPeroNoCrearModificarEliminarNiAsignar()
+        {
+            DatosEnMemoria d = DatosEnMemoria.CrearBase();
+            SembrarAdministrador(d);
+            GrupoServicio servicio = new GrupoServicio(
+                new GrupoRepositorioEnMemoria(d),
+                new AccionRepositorioEnMemoria(d),
+                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.GruposVer));
+
+            Assert.AreEqual(1, servicio.GetAllGrupos().Count);
+            Assert.IsNotNull(servicio.GetGrupoById(1));
+
+            Assert.IsFalse(servicio.AddGrupo("Nuevo", "Desc"));
+            Assert.IsFalse(servicio.UpdateGrupo(1, "Otro", "Desc"));
+            Assert.IsFalse(servicio.DesactivarGrupo(1));
+            Assert.IsFalse(servicio.ActivarGrupo(1));
+            Assert.IsFalse(servicio.EliminarGrupo(1));
+            Assert.IsFalse(servicio.AsignarAcciones(1, new List<int> { 1 }));
+            Assert.IsFalse(servicio.AsignarSubgrupos(1, new List<int>()));
+        }
+
+        [TestMethod]
+        public void GranularidadAtomica_SoloCobroRegistrarAislado_PuedeBuscarClienteYCobrarPeroNoGestionarClientes()
+        {
+            DatosEnMemoria d = DatosEnMemoria.CrearBase();
+            d.CuotasCliente[0].FechaVencimiento = null;
+            d.CuotasCliente[0].Estado = null;
+            ContextoUsuarioEnMemoria soloCobro = ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.CobroRegistrar);
+
+            ClienteServicio clienteServicio = CrearClienteServicio(d, soloCobro);
+            CobroServicio cobroServicio = new CobroServicio(
+                new CuentaCorrienteRepositorioEnMemoria(d), new CuotaClienteRepositorioEnMemoria(d), new EmpleadoRepositorioEnMemoria(d),
+                new ComprobanteRepositorioEnMemoria(d), new MovimientoRepositorioEnMemoria(d), new TipoMovimientoRepositorioEnMemoria(d),
+                new TransaccionEnMemoria(d), new CuotaRepositorioEnMemoria(d), CrearDebitoServicio(d, soloCobro), soloCobro);
+            CuentaCorrienteServicio cuentaServicio = new CuentaCorrienteServicio(
+                new CuentaCorrienteRepositorioEnMemoria(d), new MovimientoRepositorioEnMemoria(d), soloCobro);
+            CobroFacade facade = new CobroFacade(clienteServicio, cobroServicio, cuentaServicio);
+
+            ResultadoConsultaCobro consulta = facade.BuscarClienteParaCobro(10111222);
+            Assert.IsTrue(consulta.ClienteEncontrado);
+            Assert.IsNotNull(consulta.Resumen);
+
+            ResultadoRegistroCobro registro = facade.RegistrarCobro(1, 10, 1000m, "Efectivo");
+            Assert.IsTrue(registro.Registrado);
+            Assert.IsNotNull(registro.Recibo);
+
+            Assert.AreEqual(0, clienteServicio.GetAllClientes().Count);
+            Assert.IsFalse(clienteServicio.AddCliente(new Cliente { Dni = 20111222, Nombre = "Ana", Apellido = "Paz", Telefono = "1234567" }));
+        }
+
+        [TestMethod]
+        public void GranularidadAtomica_ReportesSeparados_FinancieroNoHabilitaOcupacionYViceversa()
+        {
+            DatosEnMemoria d = DatosEnMemoria.CrearBase();
+            ReporteServicio soloFinanciero = new ReporteServicio(
+                new ReporteRepositorioEnMemoria(d),
+                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer));
+
+            Assert.IsNotNull(soloFinanciero.ObtenerReporteFinanciero(new FiltroReporteFinanciero { Desde = DateTime.Today.AddDays(-7), Hasta = DateTime.Today }));
+            Assert.IsNull(soloFinanciero.ObtenerReporteOcupacionMorosidad(new FiltroReporteOcupacion()));
+
+            ReporteServicio soloOcupacion = new ReporteServicio(
+                new ReporteRepositorioEnMemoria(d),
+                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteOcupacionVer));
+
+            Assert.IsNull(soloOcupacion.ObtenerReporteFinanciero(new FiltroReporteFinanciero { Desde = DateTime.Today.AddDays(-7), Hasta = DateTime.Today }));
+            Assert.IsNotNull(soloOcupacion.ObtenerReporteOcupacionMorosidad(new FiltroReporteOcupacion()));
         }
     }
 }

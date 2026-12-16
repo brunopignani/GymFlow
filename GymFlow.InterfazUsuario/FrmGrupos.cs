@@ -11,13 +11,6 @@ namespace GymFlow.InterfazUsuario
 {
     public class FrmGrupos : Form
     {
-        private sealed class ItemAccion
-        {
-            public int Id { get; set; }
-            public string Texto { get; set; }
-            public override string ToString() => Texto;
-        }
-
         private sealed class ItemGrupo
         {
             public int Id { get; set; }
@@ -30,7 +23,7 @@ namespace GymFlow.InterfazUsuario
 
         private List<Grupo> _todosLosGrupos = new List<Grupo>();
         private List<Grupo> _gruposFiltrados = new List<Grupo>();
-        private List<ItemAccion> _accionesCatalogo = new List<ItemAccion>();
+        private bool _actualizandoArbol;
 
         private Label lblFiltroTexto;
         private TextBox txtFiltroTexto;
@@ -50,7 +43,7 @@ namespace GymFlow.InterfazUsuario
         private Button btnLimpiar;
 
         private Label lblAcciones;
-        private CheckedListBox clbAcciones;
+        private TreeView tvAcciones;
         private Label lblSubgrupos;
         private CheckedListBox clbSubgrupos;
         private Button btnGuardarPermisos;
@@ -62,8 +55,22 @@ namespace GymFlow.InterfazUsuario
             _usuarioServicio = usuarioServicio;
 
             InitializeComponent();
+            AplicarPermisos();
             CargarCatalogoAcciones();
             CargarGrupos();
+        }
+
+        private void AplicarPermisos()
+        {
+            this.btnAlta.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.GruposAlta);
+            this.btnModificar.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.GruposModificar);
+            this.btnCambiarEstado.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.GruposCambiarEstado);
+            this.btnEliminar.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.GruposEliminar);
+
+            bool puedeAsignar = SesionActual.Instancia.TienePermiso(CodigosPermiso.GruposAsignarPermisos);
+            this.tvAcciones.Enabled = puedeAsignar;
+            this.clbSubgrupos.Enabled = puedeAsignar;
+            this.btnGuardarPermisos.Enabled = puedeAsignar;
         }
 
         private void InitializeComponent()
@@ -83,7 +90,7 @@ namespace GymFlow.InterfazUsuario
             this.btnEliminar = new Button();
             this.btnLimpiar = new Button();
             this.lblAcciones = new Label();
-            this.clbAcciones = new CheckedListBox();
+            this.tvAcciones = new TreeView();
             this.lblSubgrupos = new Label();
             this.clbSubgrupos = new CheckedListBox();
             this.btnGuardarPermisos = new Button();
@@ -164,27 +171,28 @@ namespace GymFlow.InterfazUsuario
 
             this.lblAcciones.Location = new Point(20, 318);
             this.lblAcciones.Size = new Size(460, 20);
-            this.lblAcciones.Text = "Acciones asignadas ([Módulo > Formulario] Acción):";
+            this.lblAcciones.Text = "Acciones asignadas (Módulo > Formulario > Acción):";
 
-            this.clbAcciones.Location = new Point(20, 340);
-            this.clbAcciones.Size = new Size(470, 195);
-            this.clbAcciones.CheckOnClick = true;
+            this.tvAcciones.Location = new Point(20, 340);
+            this.tvAcciones.Size = new Size(470, 225);
+            this.tvAcciones.CheckBoxes = true;
+            this.tvAcciones.AfterCheck += new TreeViewEventHandler(this.tvAcciones_AfterCheck);
 
             this.lblSubgrupos.Location = new Point(510, 318);
             this.lblSubgrupos.Size = new Size(310, 20);
             this.lblSubgrupos.Text = "Subgrupos incluidos:";
 
             this.clbSubgrupos.Location = new Point(510, 340);
-            this.clbSubgrupos.Size = new Size(310, 195);
+            this.clbSubgrupos.Size = new Size(310, 225);
             this.clbSubgrupos.CheckOnClick = true;
 
-            this.btnGuardarPermisos.Location = new Point(640, 545);
+            this.btnGuardarPermisos.Location = new Point(640, 575);
             this.btnGuardarPermisos.Size = new Size(180, 30);
             this.btnGuardarPermisos.Text = "Guardar permisos y subgrupos";
             this.btnGuardarPermisos.Click += new EventHandler(this.btnGuardarPermisos_Click);
 
             this.Text = "Gestionar grupos";
-            this.Size = new Size(855, 625);
+            this.Size = new Size(855, 655);
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
             this.StartPosition = FormStartPosition.CenterParent;
@@ -204,37 +212,23 @@ namespace GymFlow.InterfazUsuario
             this.Controls.Add(this.btnEliminar);
             this.Controls.Add(this.btnLimpiar);
             this.Controls.Add(this.lblAcciones);
-            this.Controls.Add(this.clbAcciones);
+            this.Controls.Add(this.tvAcciones);
             this.Controls.Add(this.lblSubgrupos);
             this.Controls.Add(this.clbSubgrupos);
             this.Controls.Add(this.btnGuardarPermisos);
         }
 
+        private void tvAcciones_AfterCheck(object sender, TreeViewEventArgs e)
+        {
+            ArbolPermisosUI.ManejarAfterCheck(e.Node, ref _actualizandoArbol);
+        }
+
         private void CargarCatalogoAcciones()
         {
-            _accionesCatalogo.Clear();
-            this.clbAcciones.Items.Clear();
-
             try
             {
                 List<Modulo> modulos = _grupoServicio.GetAllModulosConAcciones();
-
-                foreach (Modulo modulo in modulos.OrderBy(m => m.Nombre))
-                {
-                    foreach (Formulario formulario in modulo.Formularios.OrderBy(f => f.Nombre))
-                    {
-                        foreach (Accion accion in formulario.Acciones.OrderBy(a => a.Nombre))
-                        {
-                            ItemAccion item = new ItemAccion
-                            {
-                                Id = accion.Id,
-                                Texto = "[" + modulo.Nombre + " > " + formulario.Nombre + "] " + accion.Nombre
-                            };
-                            _accionesCatalogo.Add(item);
-                            this.clbAcciones.Items.Add(item, false);
-                        }
-                    }
-                }
+                ArbolPermisosUI.CargarDesdeModulos(this.tvAcciones, modulos);
             }
             catch (Exception ex)
             {
@@ -356,11 +350,7 @@ namespace GymFlow.InterfazUsuario
             this.btnCambiarEstado.Text = grupo.Estado == EstadosGrupo.Activo ? "Desactivar" : "Activar";
 
             HashSet<int> accionesIds = new HashSet<int>(grupo.Acciones.Select(a => a.Id));
-            for (int i = 0; i < this.clbAcciones.Items.Count; i++)
-            {
-                ItemAccion item = (ItemAccion)this.clbAcciones.Items[i];
-                this.clbAcciones.SetItemChecked(i, accionesIds.Contains(item.Id));
-            }
+            ArbolPermisosUI.MarcarAcciones(this.tvAcciones, accionesIds, ref _actualizandoArbol);
 
             HashSet<int> subgruposIds = new HashSet<int>(grupo.Subgrupos.Select(s => s.Id));
             this.clbSubgrupos.Items.Clear();
@@ -382,10 +372,7 @@ namespace GymFlow.InterfazUsuario
             this.txtDescripcion.Text = string.Empty;
             this.btnCambiarEstado.Text = "Activar / Desactivar";
 
-            for (int i = 0; i < this.clbAcciones.Items.Count; i++)
-            {
-                this.clbAcciones.SetItemChecked(i, false);
-            }
+            ArbolPermisosUI.LimpiarChecks(this.tvAcciones, ref _actualizandoArbol);
 
             this.clbSubgrupos.Items.Clear();
         }
@@ -422,6 +409,7 @@ namespace GymFlow.InterfazUsuario
             {
                 IReadOnlySet<string> permisos = _usuarioServicio.ObtenerPermisosEfectivos(SesionActual.Instancia.UsuarioId);
                 SesionActual.Instancia.ActualizarPermisos(permisos);
+                AplicarPermisos();
             }
         }
 
@@ -566,10 +554,7 @@ namespace GymFlow.InterfazUsuario
                 return;
             }
 
-            List<int> accionIds = this.clbAcciones.CheckedItems
-                .OfType<ItemAccion>()
-                .Select(i => i.Id)
-                .ToList();
+            List<int> accionIds = ArbolPermisosUI.ObtenerAccionesMarcadas(this.tvAcciones);
 
             List<int> subgrupoIds = this.clbSubgrupos.CheckedItems
                 .OfType<ItemGrupo>()

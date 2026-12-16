@@ -52,7 +52,13 @@ namespace GymFlow.InterfazUsuario
             _actividadesMostradas = new List<ActividadConCupo>();
 
             InitializeComponent();
+            AplicarPermisos();
             CargarActividades();
+        }
+
+        private void AplicarPermisos()
+        {
+            this.btnInscribir.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.InscripcionesAlta);
         }
 
         private void InitializeComponent()

@@ -446,7 +446,7 @@ namespace GymFlow.Tests
 
             ReporteServicio servicio = new ReporteServicio(
                 new ReporteRepositorioEnMemoria(datos),
-                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteFinancieroVer));
 
             ReporteFinancieroDto reporte = servicio.ObtenerReporteFinanciero(new FiltroReporteFinanciero
             {
@@ -507,7 +507,7 @@ namespace GymFlow.Tests
 
             ReporteServicio servicio = new ReporteServicio(
                 new ReporteRepositorioEnMemoria(datos),
-                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReportesVer));
+                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.ReporteOcupacionVer));
 
             ReporteOcupacionMorosidadDto reporte = servicio.ObtenerReporteOcupacionMorosidad(
                 new FiltroReporteOcupacion

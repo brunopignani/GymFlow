@@ -226,7 +226,7 @@ namespace GymFlow.Tests
             {
                 ContextoUsuarioEnMemoria.SinPermisos(),
                 ContextoUsuarioEnMemoria.NoAutenticado(),
-                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.UsuariosGestionar)
+                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.UsuariosVer)
             })
             {
                 DatosEnMemoria datos = DatosEnMemoria.CrearBase();

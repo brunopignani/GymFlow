@@ -20,19 +20,19 @@ namespace GymFlow.Aplicacion
 
         public string ObtenerNombreBaseActual()
         {
-            ValidarAutorizacion();
+            ValidarAlgunPermiso(CodigosPermiso.RespaldoGenerar, CodigosPermiso.RespaldoRestaurar);
             return _respaldoRepositorio.ObtenerNombreBaseActual();
         }
 
         public string ObtenerRutaPorDefecto()
         {
-            ValidarAutorizacion();
+            ValidarAlgunPermiso(CodigosPermiso.RespaldoGenerar, CodigosPermiso.RespaldoRestaurar);
             return _respaldoRepositorio.ObtenerRutaPorDefecto();
         }
 
         public void GenerarRespaldo(string rutaArchivo)
         {
-            ValidarAutorizacion();
+            ValidarPermiso(CodigosPermiso.RespaldoGenerar, "No posee permisos para generar resguardos de la base de datos.");
             ValidarRutaBak(rutaArchivo);
 
             _respaldoRepositorio.GenerarRespaldo(rutaArchivo);
@@ -40,7 +40,7 @@ namespace GymFlow.Aplicacion
 
         public void RestaurarRespaldo(string rutaArchivo)
         {
-            ValidarAutorizacion();
+            ValidarPermiso(CodigosPermiso.RespaldoRestaurar, "No posee permisos para restaurar la base de datos.");
             ValidarRutaBak(rutaArchivo);
 
             if (!File.Exists(rutaArchivo))
@@ -51,11 +51,17 @@ namespace GymFlow.Aplicacion
             _respaldoRepositorio.RestaurarRespaldo(rutaArchivo);
         }
 
-        private void ValidarAutorizacion()
+        private void ValidarPermiso(string codigoPermiso, string mensaje)
         {
-            if (_contextoUsuario == null
-                || !_contextoUsuario.EstaAutenticado
-                || !_contextoUsuario.TienePermiso(CodigosPermiso.RespaldoGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, codigoPermiso))
+            {
+                throw new UnauthorizedAccessException(mensaje);
+            }
+        }
+
+        private void ValidarAlgunPermiso(params string[] codigos)
+        {
+            if (!Autorizacion.TieneAlguno(_contextoUsuario, codigos))
             {
                 throw new UnauthorizedAccessException("No posee permisos para gestionar resguardos y restauraciones de la base de datos.");
             }

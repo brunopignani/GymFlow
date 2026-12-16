@@ -11,5 +11,6 @@ namespace GymFlow.Abstracciones
         bool AddFormulario(Formulario formulario);
         bool AddAccion(Accion accion);
         List<Modulo> GetAllModulosConFormulariosYAcciones();
+        int EliminarAccionesObsoletas(ISet<string> codigosVigentes);
     }
 }

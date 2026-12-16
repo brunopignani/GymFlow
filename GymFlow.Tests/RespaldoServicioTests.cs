@@ -33,12 +33,12 @@ namespace GymFlow.Tests
         }
 
         [TestMethod]
-        public void Operaciones_SinPermisoRespaldoGestionar_LanzanUnauthorizedAccessException()
+        public void Operaciones_SinPermisosRespaldo_LanzanUnauthorizedAccessException()
         {
             ContextoUsuarioEnMemoria[] contextosDenegados =
             {
                 ContextoUsuarioEnMemoria.SinPermisos(),
-                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.AuditoriaVer, CodigosPermiso.UsuariosGestionar)
+                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.AuditoriaSesionesVer, CodigosPermiso.UsuariosVer)
             };
 
             foreach (ContextoUsuarioEnMemoria contexto in contextosDenegados)
@@ -60,7 +60,7 @@ namespace GymFlow.Tests
         public void GenerarRespaldo_RutaNulaOVacia_LanzaArgumentException()
         {
             RespaldoRepositorioEnMemoria repo = new RespaldoRepositorioEnMemoria();
-            RespaldoServicio servicio = CrearServicio(repo, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.RespaldoGestionar));
+            RespaldoServicio servicio = CrearServicio(repo, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.RespaldoGenerar));
 
             Assert.ThrowsException<ArgumentException>(() => servicio.GenerarRespaldo(null));
             Assert.ThrowsException<ArgumentException>(() => servicio.GenerarRespaldo(string.Empty));
@@ -72,7 +72,7 @@ namespace GymFlow.Tests
         public void GenerarRespaldo_ExtensionDistintaABak_LanzaArgumentException()
         {
             RespaldoRepositorioEnMemoria repo = new RespaldoRepositorioEnMemoria();
-            RespaldoServicio servicio = CrearServicio(repo, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.RespaldoGestionar));
+            RespaldoServicio servicio = CrearServicio(repo, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.RespaldoGenerar));
 
             Assert.ThrowsException<ArgumentException>(() => servicio.GenerarRespaldo(@"C:\Backups\gym.sql"));
             Assert.ThrowsException<ArgumentException>(() => servicio.GenerarRespaldo(@"C:\Backups\gym.zip"));
@@ -84,7 +84,7 @@ namespace GymFlow.Tests
         public void RestaurarRespaldo_RutaNulaOVacia_LanzaArgumentException()
         {
             RespaldoRepositorioEnMemoria repo = new RespaldoRepositorioEnMemoria();
-            RespaldoServicio servicio = CrearServicio(repo, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.RespaldoGestionar));
+            RespaldoServicio servicio = CrearServicio(repo, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.RespaldoRestaurar));
 
             Assert.ThrowsException<ArgumentException>(() => servicio.RestaurarRespaldo(null));
             Assert.ThrowsException<ArgumentException>(() => servicio.RestaurarRespaldo(string.Empty));
@@ -96,7 +96,7 @@ namespace GymFlow.Tests
         public void RestaurarRespaldo_ExtensionDistintaABak_LanzaArgumentException()
         {
             RespaldoRepositorioEnMemoria repo = new RespaldoRepositorioEnMemoria();
-            RespaldoServicio servicio = CrearServicio(repo, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.RespaldoGestionar));
+            RespaldoServicio servicio = CrearServicio(repo, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.RespaldoRestaurar));
 
             Assert.ThrowsException<ArgumentException>(() => servicio.RestaurarRespaldo(@"C:\Backups\gym.txt"));
             Assert.ThrowsException<ArgumentException>(() => servicio.RestaurarRespaldo(@"C:\Backups\gym.bak.zip"));
@@ -108,7 +108,7 @@ namespace GymFlow.Tests
         public void RestaurarRespaldo_ArchivoInexistente_LanzaFileNotFoundException()
         {
             RespaldoRepositorioEnMemoria repo = new RespaldoRepositorioEnMemoria();
-            RespaldoServicio servicio = CrearServicio(repo, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.RespaldoGestionar));
+            RespaldoServicio servicio = CrearServicio(repo, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.RespaldoRestaurar));
 
             string rutaInexistente = Path.Combine(Path.GetTempPath(), $"gymflow_inexistente_{Guid.NewGuid():N}.bak");
 
@@ -124,7 +124,9 @@ namespace GymFlow.Tests
                 NombreBase = "GymFlowDB_Pruebas",
                 RutaPorDefecto = @"C:\SQLBackups"
             };
-            RespaldoServicio servicio = CrearServicio(repo, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.RespaldoGestionar));
+            RespaldoServicio servicio = CrearServicio(
+                repo,
+                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.RespaldoGenerar, CodigosPermiso.RespaldoRestaurar));
 
             Assert.AreEqual("GymFlowDB_Pruebas", servicio.ObtenerNombreBaseActual());
             Assert.AreEqual(@"C:\SQLBackups", servicio.ObtenerRutaPorDefecto());
@@ -166,7 +168,9 @@ namespace GymFlow.Tests
                 ExcepcionEnRespaldo = errorBackup,
                 ExcepcionEnRestauracion = errorRestoreSingleUser
             };
-            RespaldoServicio servicio = CrearServicio(repo, ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.RespaldoGestionar));
+            RespaldoServicio servicio = CrearServicio(
+                repo,
+                ContextoUsuarioEnMemoria.ConPermisos(CodigosPermiso.RespaldoGenerar, CodigosPermiso.RespaldoRestaurar));
 
             InvalidOperationException exBackup = Assert.ThrowsException<InvalidOperationException>(
                 () => servicio.GenerarRespaldo(@"C:\Backups\gym.bak"));
@@ -192,7 +196,7 @@ namespace GymFlow.Tests
         }
 
         [TestMethod]
-        public void InicializadorDatos_SeedRespaldoGestionar_EsIdempotenteYNoPisaCambiosManuales()
+        public void InicializadorDatos_SeedRespaldoAtomico_SincronizaAdminYNoAsignaARecepcionista()
         {
             DatosEnMemoria datos = new DatosEnMemoria();
             InicializadorDatosServicio inicializador = new InicializadorDatosServicio(
@@ -202,40 +206,28 @@ namespace GymFlow.Tests
                 new GrupoRepositorioEnMemoria(datos),
                 new TransaccionEnMemoria(datos));
 
-            // Simular base preexistente sin la acción RESPALDO_GESTIONAR
             inicializador.Inicializar();
             Grupo admin = datos.Grupos.Single(g => g.Nombre == NombresGrupo.Administrador);
             Grupo recepcionista = datos.Grupos.Single(g => g.Nombre == NombresGrupo.Recepcionista);
 
-            Accion accionRespaldo = datos.Acciones.Single(a => a.Codigo == CodigosPermiso.RespaldoGestionar);
-            Formulario formularioRespaldo = datos.Formularios.Single(f => f.Id == accionRespaldo.FormularioId);
+            Accion accionGenerar = datos.Acciones.Single(a => a.Codigo == CodigosPermiso.RespaldoGenerar);
+            Accion accionRestaurar = datos.Acciones.Single(a => a.Codigo == CodigosPermiso.RespaldoRestaurar);
+            Formulario formularioRespaldo = datos.Formularios.Single(f => f.Id == accionGenerar.FormularioId);
             Modulo moduloSeguridad = datos.Modulos.Single(m => m.Id == formularioRespaldo.ModuloId);
 
             Assert.AreEqual("Seguridad", moduloSeguridad.Nombre);
             Assert.AreEqual("Resguardo y restauración", formularioRespaldo.Nombre);
-            Assert.AreEqual("Generar resguardos y restaurar base de datos", accionRespaldo.Nombre);
-            Assert.IsFalse(recepcionista.Acciones.Any(a => a.Codigo == CodigosPermiso.RespaldoGestionar));
+            Assert.AreEqual(formularioRespaldo.Id, accionRestaurar.FormularioId);
+            Assert.IsFalse(recepcionista.Acciones.Any(a => a.Codigo == CodigosPermiso.RespaldoGenerar));
+            Assert.IsFalse(recepcionista.Acciones.Any(a => a.Codigo == CodigosPermiso.RespaldoRestaurar));
+            Assert.IsTrue(admin.Acciones.Any(a => a.Codigo == CodigosPermiso.RespaldoGenerar));
+            Assert.IsTrue(admin.Acciones.Any(a => a.Codigo == CodigosPermiso.RespaldoRestaurar));
 
-            admin.Acciones.Remove(accionRespaldo);
-            datos.Acciones.Remove(accionRespaldo);
-
-            // Primera ejecución tras incorporar Etapa 3: crea la acción y la asigna al Administrador existente
             inicializador.Inicializar();
-            Assert.AreEqual(1, datos.Acciones.Count(a => a.Codigo == CodigosPermiso.RespaldoGestionar));
-            Assert.IsTrue(admin.Acciones.Any(a => a.Codigo == CodigosPermiso.RespaldoGestionar));
-
-            // Re-ejecución inmediata: no duplica ni altera
-            inicializador.Inicializar();
-            Assert.AreEqual(1, datos.Acciones.Count(a => a.Codigo == CodigosPermiso.RespaldoGestionar));
-            Assert.AreEqual(1, admin.Acciones.Count(a => a.Codigo == CodigosPermiso.RespaldoGestionar));
-
-            // Un administrador quita manualmente RESPALDO_GESTIONAR del grupo Administrador
-            Accion nuevaAccion = admin.Acciones.Single(a => a.Codigo == CodigosPermiso.RespaldoGestionar);
-            admin.Acciones.Remove(nuevaAccion);
-
-            // Arranque posterior: la acción ya existe, no debe volver a asignarse automáticamente
-            inicializador.Inicializar();
-            Assert.IsFalse(admin.Acciones.Any(a => a.Codigo == CodigosPermiso.RespaldoGestionar));
+            Assert.AreEqual(1, datos.Acciones.Count(a => a.Codigo == CodigosPermiso.RespaldoGenerar));
+            Assert.AreEqual(1, datos.Acciones.Count(a => a.Codigo == CodigosPermiso.RespaldoRestaurar));
+            Assert.AreEqual(1, admin.Acciones.Count(a => a.Codigo == CodigosPermiso.RespaldoGenerar));
+            Assert.AreEqual(1, admin.Acciones.Count(a => a.Codigo == CodigosPermiso.RespaldoRestaurar));
         }
     }
 }

@@ -20,7 +20,7 @@ namespace GymFlow.Aplicacion
 
         public List<AuditoriaSesion> ConsultarSesiones(DateTime? desde, DateTime? hasta, string nombreUsuario, string tipoEvento)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.AuditoriaVer))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.AuditoriaSesionesVer))
             {
                 return new List<AuditoriaSesion>();
             }
@@ -30,7 +30,7 @@ namespace GymFlow.Aplicacion
 
         public List<AuditoriaCliente> ConsultarClientes(DateTime? desde, DateTime? hasta, string nombreUsuario, string operacion, int? dniCliente)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.AuditoriaVer))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.AuditoriaClientesVer))
             {
                 return new List<AuditoriaCliente>();
             }

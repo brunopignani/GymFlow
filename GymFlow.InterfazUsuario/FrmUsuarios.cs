@@ -24,6 +24,7 @@ namespace GymFlow.InterfazUsuario
         private List<Empleado> _empleadosFiltrados = new List<Empleado>();
         private List<Grupo> _gruposDisponibles = new List<Grupo>();
         private List<Accion> _accionesDisponibles = new List<Accion>();
+        private bool _actualizandoArbol;
 
         private Label lblFiltroTexto;
         private TextBox txtFiltroTexto;
@@ -58,7 +59,7 @@ namespace GymFlow.InterfazUsuario
         private Label lblGrupos;
         private CheckedListBox clbGrupos;
         private Label lblAccionesDirectas;
-        private CheckedListBox clbAccionesDirectas;
+        private TreeView tvAccionesDirectas;
         private Button btnGuardarPermisos;
         private ErrorProvider errorProvider;
 
@@ -67,8 +68,23 @@ namespace GymFlow.InterfazUsuario
             _usuarioServicio = usuarioServicio;
 
             InitializeComponent();
+            AplicarPermisos();
             CargarCatalogosSeguridad();
             CargarUsuarios();
+        }
+
+        private void AplicarPermisos()
+        {
+            this.btnAlta.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.UsuariosAlta);
+            this.btnModificar.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.UsuariosModificar);
+            this.btnResetearClave.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.UsuariosResetearClave);
+
+            bool puedeAsignar = SesionActual.Instancia.TienePermiso(CodigosPermiso.UsuariosAsignarPermisos);
+            this.clbGrupos.Enabled = puedeAsignar;
+            this.tvAccionesDirectas.Enabled = puedeAsignar;
+            this.btnGuardarPermisos.Enabled = puedeAsignar;
+
+            ActualizarBotonesEstadoUsuario(EmpleadoSeleccionado());
         }
 
         private void InitializeComponent()
@@ -104,7 +120,7 @@ namespace GymFlow.InterfazUsuario
             this.lblGrupos = new Label();
             this.clbGrupos = new CheckedListBox();
             this.lblAccionesDirectas = new Label();
-            this.clbAccionesDirectas = new CheckedListBox();
+            this.tvAccionesDirectas = new TreeView();
             this.btnGuardarPermisos = new Button();
             this.errorProvider = new ErrorProvider(this);
 
@@ -200,24 +216,25 @@ namespace GymFlow.InterfazUsuario
             this.lblGrupos.Text = "Grupos asignados:";
 
             this.clbGrupos.Location = new Point(20, 432);
-            this.clbGrupos.Size = new Size(270, 145);
+            this.clbGrupos.Size = new Size(270, 195);
             this.clbGrupos.CheckOnClick = true;
 
             this.lblAccionesDirectas.Location = new Point(310, 410);
             this.lblAccionesDirectas.Size = new Size(430, 20);
-            this.lblAccionesDirectas.Text = "Acciones directas asignadas:";
+            this.lblAccionesDirectas.Text = "Acciones directas (Módulo > Formulario > Acción):";
 
-            this.clbAccionesDirectas.Location = new Point(310, 432);
-            this.clbAccionesDirectas.Size = new Size(430, 145);
-            this.clbAccionesDirectas.CheckOnClick = true;
+            this.tvAccionesDirectas.Location = new Point(310, 432);
+            this.tvAccionesDirectas.Size = new Size(430, 195);
+            this.tvAccionesDirectas.CheckBoxes = true;
+            this.tvAccionesDirectas.AfterCheck += new TreeViewEventHandler(this.tvAccionesDirectas_AfterCheck);
 
-            this.btnGuardarPermisos.Location = new Point(560, 588);
+            this.btnGuardarPermisos.Location = new Point(560, 638);
             this.btnGuardarPermisos.Size = new Size(180, 30);
             this.btnGuardarPermisos.Text = "Guardar permisos del usuario";
             this.btnGuardarPermisos.Click += new EventHandler(this.btnGuardarPermisos_Click);
 
             this.Text = "Gestionar usuarios";
-            this.Size = new Size(775, 668);
+            this.Size = new Size(775, 718);
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
             this.StartPosition = FormStartPosition.CenterParent;
@@ -238,7 +255,7 @@ namespace GymFlow.InterfazUsuario
             this.Controls.Add(this.lblGrupos);
             this.Controls.Add(this.clbGrupos);
             this.Controls.Add(this.lblAccionesDirectas);
-            this.Controls.Add(this.clbAccionesDirectas);
+            this.Controls.Add(this.tvAccionesDirectas);
             this.Controls.Add(this.btnGuardarPermisos);
         }
 
@@ -253,6 +270,11 @@ namespace GymFlow.InterfazUsuario
 
             this.Controls.Add(etiqueta);
             this.Controls.Add(cuadro);
+        }
+
+        private void tvAccionesDirectas_AfterCheck(object sender, TreeViewEventArgs e)
+        {
+            ArbolPermisosUI.ManejarAfterCheck(e.Node, ref _actualizandoArbol);
         }
 
         private void CargarCatalogosSeguridad()
@@ -286,19 +308,7 @@ namespace GymFlow.InterfazUsuario
                 this.cboFiltroGrupo.SelectedIndex = 0;
                 this.cboFiltroGrupo.SelectedIndexChanged += this.Filtros_Changed;
 
-                this.clbAccionesDirectas.Items.Clear();
-                foreach (Accion accion in _accionesDisponibles)
-                {
-                    string modulo = accion.Formulario?.Modulo?.Nombre ?? string.Empty;
-                    string formulario = accion.Formulario?.Nombre ?? string.Empty;
-                    string prefijo = string.IsNullOrEmpty(modulo) ? string.Empty : "[" + modulo + " > " + formulario + "] ";
-
-                    this.clbAccionesDirectas.Items.Add(new ItemSeleccion
-                    {
-                        Id = accion.Id,
-                        Texto = prefijo + accion.Nombre
-                    }, false);
-                }
+                ArbolPermisosUI.CargarDesdeAcciones(this.tvAccionesDirectas, _accionesDisponibles);
             }
             catch (Exception ex)
             {
@@ -411,12 +421,15 @@ namespace GymFlow.InterfazUsuario
             this.txtClave.Text = string.Empty;
             this.txtConfirmar.Text = string.Empty;
             LimpiarCheckBoxes(this.clbGrupos);
-            LimpiarCheckBoxes(this.clbAccionesDirectas);
+            ArbolPermisosUI.LimpiarChecks(this.tvAccionesDirectas, ref _actualizandoArbol);
             ActualizarBotonesEstadoUsuario(null);
         }
 
         private void ActualizarBotonesEstadoUsuario(Empleado empleado)
         {
+            bool puedeBaja = SesionActual.Instancia.TienePermiso(CodigosPermiso.UsuariosBaja);
+            bool puedeReactivar = SesionActual.Instancia.TienePermiso(CodigosPermiso.UsuariosReactivar);
+
             if (empleado == null || empleado.Usuario == null)
             {
                 this.btnBaja.Visible = true;
@@ -429,9 +442,9 @@ namespace GymFlow.InterfazUsuario
             bool estaInactivo = string.Equals(empleado.Usuario.Estado, EstadosUsuario.Inactivo, StringComparison.OrdinalIgnoreCase);
 
             this.btnBaja.Visible = !estaInactivo;
-            this.btnBaja.Enabled = !estaInactivo;
+            this.btnBaja.Enabled = !estaInactivo && puedeBaja;
             this.btnReactivar.Visible = estaInactivo;
-            this.btnReactivar.Enabled = estaInactivo;
+            this.btnReactivar.Enabled = estaInactivo && puedeReactivar;
         }
 
         private static void LimpiarCheckBoxes(CheckedListBox lista)
@@ -497,11 +510,7 @@ namespace GymFlow.InterfazUsuario
                 ? new HashSet<int>()
                 : new HashSet<int>(empleado.Usuario.AccionesDirectas.Select(a => a.Id));
 
-            for (int i = 0; i < this.clbAccionesDirectas.Items.Count; i++)
-            {
-                ItemSeleccion item = (ItemSeleccion)this.clbAccionesDirectas.Items[i];
-                this.clbAccionesDirectas.SetItemChecked(i, accionesUsuario.Contains(item.Id));
-            }
+            ArbolPermisosUI.MarcarAcciones(this.tvAccionesDirectas, accionesUsuario, ref _actualizandoArbol);
 
             ActualizarBotonesEstadoUsuario(empleado);
         }
@@ -808,10 +817,7 @@ namespace GymFlow.InterfazUsuario
                 .Select(i => i.Id)
                 .ToList();
 
-            List<int> accionDirectaIds = this.clbAccionesDirectas.CheckedItems
-                .OfType<ItemSeleccion>()
-                .Select(i => i.Id)
-                .ToList();
+            List<int> accionDirectaIds = ArbolPermisosUI.ObtenerAccionesMarcadas(this.tvAccionesDirectas);
 
             try
             {
@@ -825,6 +831,7 @@ namespace GymFlow.InterfazUsuario
                 {
                     IReadOnlySet<string> permisos = _usuarioServicio.ObtenerPermisosEfectivos(SesionActual.Instancia.UsuarioId);
                     SesionActual.Instancia.ActualizarPermisos(permisos);
+                    AplicarPermisos();
                 }
 
                 CargarUsuarios(empleado.Id);

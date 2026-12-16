@@ -119,7 +119,7 @@ namespace GymFlow.Aplicacion
 
         public bool RegistrarUsuario(int dni, string nombre, string apellido, string telefono, string nombreUsuario, string clave)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.UsuariosGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.UsuariosAlta))
             {
                 return false;
             }
@@ -182,7 +182,15 @@ namespace GymFlow.Aplicacion
 
         public List<Empleado> GetEmpleados()
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.UsuariosGestionar))
+            if (!Autorizacion.TieneAlguno(
+                _contextoUsuario,
+                CodigosPermiso.UsuariosVer,
+                CodigosPermiso.UsuariosAlta,
+                CodigosPermiso.UsuariosModificar,
+                CodigosPermiso.UsuariosBaja,
+                CodigosPermiso.UsuariosReactivar,
+                CodigosPermiso.UsuariosResetearClave,
+                CodigosPermiso.UsuariosAsignarPermisos))
             {
                 return new List<Empleado>();
             }
@@ -192,7 +200,7 @@ namespace GymFlow.Aplicacion
 
         public List<Grupo> GetGruposDisponibles()
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.UsuariosGestionar))
+            if (!Autorizacion.TieneAlguno(_contextoUsuario, CodigosPermiso.UsuariosAsignarPermisos, CodigosPermiso.UsuariosVer))
             {
                 return new List<Grupo>();
             }
@@ -202,7 +210,7 @@ namespace GymFlow.Aplicacion
 
         public List<Accion> GetAccionesDisponibles()
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.UsuariosGestionar))
+            if (!Autorizacion.TieneAlguno(_contextoUsuario, CodigosPermiso.UsuariosAsignarPermisos, CodigosPermiso.UsuariosVer))
             {
                 return new List<Accion>();
             }
@@ -212,7 +220,7 @@ namespace GymFlow.Aplicacion
 
         public bool ModificarUsuario(int empleadoId, int dni, string nombre, string apellido, string telefono, string nombreUsuario, string claveNueva = null)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.UsuariosGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.UsuariosModificar))
             {
                 return false;
             }
@@ -263,7 +271,7 @@ namespace GymFlow.Aplicacion
 
         public bool DarDeBajaUsuario(int empleadoId)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.UsuariosGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.UsuariosBaja))
             {
                 return false;
             }
@@ -307,8 +315,12 @@ namespace GymFlow.Aplicacion
                 Usuario usuario = _usuarioRepositorio.GetUsuarioConPermisosById(candidato.Id);
 
                 if (usuario != null
-                    && usuario.TienePermiso(CodigosPermiso.UsuariosGestionar)
-                    && usuario.TienePermiso(CodigosPermiso.GruposGestionar))
+                    && usuario.TienePermiso(CodigosPermiso.UsuariosVer)
+                    && usuario.TienePermiso(CodigosPermiso.UsuariosAlta)
+                    && usuario.TienePermiso(CodigosPermiso.UsuariosAsignarPermisos)
+                    && usuario.TienePermiso(CodigosPermiso.GruposVer)
+                    && usuario.TienePermiso(CodigosPermiso.GruposAlta)
+                    && usuario.TienePermiso(CodigosPermiso.GruposAsignarPermisos))
                 {
                     return true;
                 }
@@ -379,7 +391,7 @@ namespace GymFlow.Aplicacion
 
         public bool ReactivarUsuario(int empleadoId)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.UsuariosGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.UsuariosReactivar))
             {
                 return false;
             }
@@ -398,7 +410,7 @@ namespace GymFlow.Aplicacion
 
         public string ResetearClave(int empleadoId)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.UsuariosGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.UsuariosResetearClave))
             {
                 return null;
             }
@@ -418,7 +430,7 @@ namespace GymFlow.Aplicacion
 
         public bool AsignarPermisosUsuario(int empleadoId, List<int> grupoIds, List<int> accionDirectaIds)
         {
-            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.UsuariosGestionar))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.UsuariosAsignarPermisos))
             {
                 return false;
             }

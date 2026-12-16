@@ -14,7 +14,7 @@ namespace GymFlow.InterfazUsuario
     {
         private readonly IServiceProvider _serviceProvider;
         private readonly UsuarioServicio _usuarioServicio;
-        private readonly Dictionary<ToolStripMenuItem, string> _permisosPorItem = new Dictionary<ToolStripMenuItem, string>();
+        private readonly Dictionary<ToolStripMenuItem, string[]> _permisosPorItem = new Dictionary<ToolStripMenuItem, string[]>();
         private bool _logoutRegistrado;
 
         private MenuStrip menuPrincipal;
@@ -45,13 +45,34 @@ namespace GymFlow.InterfazUsuario
             this.lblSinPermisos = new Label();
 
             this.menuMostrador = new ToolStripMenuItem("Mostrador");
-            this.menuMostrador.DropDownItems.Add(CrearItem("Inscribir a actividad", new EventHandler(this.itemInscripciones_Click), CodigosPermiso.InscripcionesGestionar));
+            this.menuMostrador.DropDownItems.Add(CrearItem(
+                "Inscribir a actividad",
+                new EventHandler(this.itemInscripciones_Click),
+                CodigosPermiso.InscripcionesVer,
+                CodigosPermiso.InscripcionesAlta,
+                CodigosPermiso.InscripcionesBaja));
             this.menuMostrador.DropDownItems.Add(CrearItem("Autoingreso", new EventHandler(this.itemAutoingreso_Click), CodigosPermiso.AutoingresoUsar));
 
             this.menuGestion = new ToolStripMenuItem("Gestión");
-            this.menuGestion.DropDownItems.Add(CrearItem("Gestionar clientes", new EventHandler(this.itemClientes_Click), CodigosPermiso.ClientesGestionar));
-            this.menuGestion.DropDownItems.Add(CrearItem("Gestionar actividades", new EventHandler(this.itemActividades_Click), CodigosPermiso.ActividadesGestionar));
-            this.menuGestion.DropDownItems.Add(CrearItem("Precio de cuota mensual", new EventHandler(this.itemPrecioCuota_Click), CodigosPermiso.CuotaEditarPrecio));
+            this.menuGestion.DropDownItems.Add(CrearItem(
+                "Gestionar clientes",
+                new EventHandler(this.itemClientes_Click),
+                CodigosPermiso.ClientesVer,
+                CodigosPermiso.ClientesAlta,
+                CodigosPermiso.ClientesModificar,
+                CodigosPermiso.ClientesBaja));
+            this.menuGestion.DropDownItems.Add(CrearItem(
+                "Gestionar actividades",
+                new EventHandler(this.itemActividades_Click),
+                CodigosPermiso.ActividadesVer,
+                CodigosPermiso.ActividadesAlta,
+                CodigosPermiso.ActividadesModificar,
+                CodigosPermiso.ActividadesBaja));
+            this.menuGestion.DropDownItems.Add(CrearItem(
+                "Precio de cuota mensual",
+                new EventHandler(this.itemPrecioCuota_Click),
+                CodigosPermiso.CuotaVer,
+                CodigosPermiso.CuotaEditarPrecio));
 
             this.menuProcesosMasivos = new ToolStripMenuItem("Procesos masivos");
             this.menuProcesosMasivos.DropDownItems.Add(CrearItem("Débito mensual", new EventHandler(this.itemDebitoMensual_Click), CodigosPermiso.DebitoMensualEmitir));
@@ -65,14 +86,47 @@ namespace GymFlow.InterfazUsuario
             this.menuFinanzas.DropDownItems.Add(this.menuProcesosMasivos);
 
             this.menuReportes = new ToolStripMenuItem("Reportes");
-            this.menuReportes.DropDownItems.Add(CrearItem("Reporte financiero", new EventHandler(this.itemReporteFinanciero_Click), CodigosPermiso.ReportesVer));
-            this.menuReportes.DropDownItems.Add(CrearItem("Ocupación y morosidad", new EventHandler(this.itemReporteOcupacion_Click), CodigosPermiso.ReportesVer));
+            this.menuReportes.DropDownItems.Add(CrearItem(
+                "Reporte financiero",
+                new EventHandler(this.itemReporteFinanciero_Click),
+                CodigosPermiso.ReporteFinancieroVer,
+                CodigosPermiso.ReporteFinancieroExportar));
+            this.menuReportes.DropDownItems.Add(CrearItem(
+                "Ocupación y morosidad",
+                new EventHandler(this.itemReporteOcupacion_Click),
+                CodigosPermiso.ReporteOcupacionVer,
+                CodigosPermiso.ReporteOcupacionExportar));
 
             this.menuSeguridad = new ToolStripMenuItem("Seguridad");
-            this.menuSeguridad.DropDownItems.Add(CrearItem("Gestionar usuarios", new EventHandler(this.itemUsuarios_Click), CodigosPermiso.UsuariosGestionar));
-            this.menuSeguridad.DropDownItems.Add(CrearItem("Gestionar grupos", new EventHandler(this.itemGrupos_Click), CodigosPermiso.GruposGestionar));
-            this.menuSeguridad.DropDownItems.Add(CrearItem("Auditoría", new EventHandler(this.itemAuditoria_Click), CodigosPermiso.AuditoriaVer));
-            this.menuSeguridad.DropDownItems.Add(CrearItem("Resguardo y restauración", new EventHandler(this.itemRespaldo_Click), CodigosPermiso.RespaldoGestionar));
+            this.menuSeguridad.DropDownItems.Add(CrearItem(
+                "Gestionar usuarios",
+                new EventHandler(this.itemUsuarios_Click),
+                CodigosPermiso.UsuariosVer,
+                CodigosPermiso.UsuariosAlta,
+                CodigosPermiso.UsuariosModificar,
+                CodigosPermiso.UsuariosBaja,
+                CodigosPermiso.UsuariosReactivar,
+                CodigosPermiso.UsuariosResetearClave,
+                CodigosPermiso.UsuariosAsignarPermisos));
+            this.menuSeguridad.DropDownItems.Add(CrearItem(
+                "Gestionar grupos",
+                new EventHandler(this.itemGrupos_Click),
+                CodigosPermiso.GruposVer,
+                CodigosPermiso.GruposAlta,
+                CodigosPermiso.GruposModificar,
+                CodigosPermiso.GruposCambiarEstado,
+                CodigosPermiso.GruposEliminar,
+                CodigosPermiso.GruposAsignarPermisos));
+            this.menuSeguridad.DropDownItems.Add(CrearItem(
+                "Auditoría",
+                new EventHandler(this.itemAuditoria_Click),
+                CodigosPermiso.AuditoriaSesionesVer,
+                CodigosPermiso.AuditoriaClientesVer));
+            this.menuSeguridad.DropDownItems.Add(CrearItem(
+                "Resguardo y restauración",
+                new EventHandler(this.itemRespaldo_Click),
+                CodigosPermiso.RespaldoGenerar,
+                CodigosPermiso.RespaldoRestaurar));
             this.menuSeguridad.DropDownItems.Add(CrearItem("Cambiar contraseña", new EventHandler(this.itemCambiarClave_Click)));
             this.menuSeguridad.DropDownItems.Add(CrearItem("Cerrar sesión", new EventHandler(this.itemCerrarSesion_Click)));
 
@@ -105,13 +159,13 @@ namespace GymFlow.InterfazUsuario
             this.Controls.Add(this.lblSinPermisos);
         }
 
-        private ToolStripMenuItem CrearItem(string texto, EventHandler manejador, string codigoPermiso = null)
+        private ToolStripMenuItem CrearItem(string texto, EventHandler manejador, params string[] codigosPermiso)
         {
             ToolStripMenuItem item = new ToolStripMenuItem(texto);
             item.Click += manejador;
-            if (!string.IsNullOrWhiteSpace(codigoPermiso))
+            if (codigosPermiso != null && codigosPermiso.Length > 0)
             {
-                _permisosPorItem[item] = codigoPermiso;
+                _permisosPorItem[item] = codigosPermiso;
             }
             return item;
         }
@@ -159,9 +213,9 @@ namespace GymFlow.InterfazUsuario
 
         private void AplicarPermisosMenu()
         {
-            foreach (KeyValuePair<ToolStripMenuItem, string> par in _permisosPorItem)
+            foreach (KeyValuePair<ToolStripMenuItem, string[]> par in _permisosPorItem)
             {
-                par.Key.Visible = SesionActual.Instancia.TienePermiso(par.Value);
+                par.Key.Visible = SesionActual.Instancia.TieneAlgunPermiso(par.Value);
             }
 
             ActualizarVisibilidadContenedor(this.menuProcesosMasivos);

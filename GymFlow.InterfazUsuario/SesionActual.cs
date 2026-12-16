@@ -103,6 +103,24 @@ namespace GymFlow.InterfazUsuario
             }
         }
 
+        public bool TieneAlgunPermiso(params string[] codigos)
+        {
+            if (codigos == null || codigos.Length == 0)
+            {
+                return false;
+            }
+
+            lock (_bloqueo)
+            {
+                if (_empleadoActual == null)
+                {
+                    return false;
+                }
+
+                return codigos.Any(c => !string.IsNullOrWhiteSpace(c) && _permisos.Contains(c));
+            }
+        }
+
         public void CerrarSesion()
         {
             lock (_bloqueo)

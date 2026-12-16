@@ -21,6 +21,15 @@ namespace GymFlow.Aplicacion
 
         public Cuota ObtenerCuotaMensual()
         {
+            if (!Autorizacion.TieneAlguno(
+                _contextoUsuario,
+                CodigosPermiso.CuotaVer,
+                CodigosPermiso.CuotaEditarPrecio,
+                CodigosPermiso.CobroRegistrar))
+            {
+                return null;
+            }
+
             return _cuotaRepositorio.GetAllCuotas()
                 .FirstOrDefault(c => string.Equals(c.Nombre, NombreCuotaMensual, StringComparison.OrdinalIgnoreCase));
         }

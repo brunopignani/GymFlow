@@ -25,14 +25,22 @@ namespace GymFlow.Aplicacion
             _contextoUsuario = contextoUsuario;
         }
 
-        private bool Autorizado()
+        private bool PuedeConsultarGrupos()
         {
-            return Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.GruposGestionar);
+            return Autorizacion.TieneAlguno(
+                _contextoUsuario,
+                CodigosPermiso.GruposVer,
+                CodigosPermiso.GruposAlta,
+                CodigosPermiso.GruposModificar,
+                CodigosPermiso.GruposCambiarEstado,
+                CodigosPermiso.GruposEliminar,
+                CodigosPermiso.GruposAsignarPermisos,
+                CodigosPermiso.UsuariosAsignarPermisos);
         }
 
         public List<Grupo> GetAllGrupos()
         {
-            if (!Autorizado())
+            if (!PuedeConsultarGrupos())
             {
                 return new List<Grupo>();
             }
@@ -42,7 +50,7 @@ namespace GymFlow.Aplicacion
 
         public Grupo GetGrupoById(int id)
         {
-            if (!Autorizado())
+            if (!PuedeConsultarGrupos())
             {
                 return null;
             }
@@ -52,7 +60,7 @@ namespace GymFlow.Aplicacion
 
         public List<Modulo> GetAllModulosConAcciones()
         {
-            if (!Autorizado())
+            if (!PuedeConsultarGrupos())
             {
                 return new List<Modulo>();
             }
@@ -62,7 +70,7 @@ namespace GymFlow.Aplicacion
 
         public bool AddGrupo(string nombre, string descripcion)
         {
-            if (!Autorizado() || !EsNombreValido(nombre) || !EsDescripcionValida(descripcion))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.GruposAlta) || !EsNombreValido(nombre) || !EsDescripcionValida(descripcion))
             {
                 return false;
             }
@@ -82,7 +90,7 @@ namespace GymFlow.Aplicacion
 
         public bool UpdateGrupo(int id, string nombre, string descripcion)
         {
-            if (!Autorizado() || !EsNombreValido(nombre) || !EsDescripcionValida(descripcion))
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.GruposModificar) || !EsNombreValido(nombre) || !EsDescripcionValida(descripcion))
             {
                 return false;
             }
@@ -119,7 +127,7 @@ namespace GymFlow.Aplicacion
 
         public bool EliminarGrupo(int id)
         {
-            if (!Autorizado())
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.GruposEliminar))
             {
                 return false;
             }
@@ -140,7 +148,7 @@ namespace GymFlow.Aplicacion
 
         public bool AsignarAcciones(int grupoId, List<int> accionIds)
         {
-            if (!Autorizado())
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.GruposAsignarPermisos))
             {
                 return false;
             }
@@ -180,7 +188,7 @@ namespace GymFlow.Aplicacion
 
         public bool AsignarSubgrupos(int grupoId, List<int> subgrupoIds)
         {
-            if (!Autorizado())
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.GruposAsignarPermisos))
             {
                 return false;
             }
@@ -259,7 +267,7 @@ namespace GymFlow.Aplicacion
 
         private bool CambiarEstado(int id, string estado)
         {
-            if (!Autorizado())
+            if (!Autorizacion.Tiene(_contextoUsuario, CodigosPermiso.GruposCambiarEstado))
             {
                 return false;
             }

@@ -60,8 +60,37 @@ namespace GymFlow.InterfazUsuario
             _auditoriaServicio = auditoriaServicio;
 
             InitializeComponent();
-            CargarSesiones();
-            CargarClientes();
+            AplicarPermisos();
+            if (SesionActual.Instancia.TienePermiso(CodigosPermiso.AuditoriaSesionesVer))
+            {
+                CargarSesiones();
+            }
+
+            if (SesionActual.Instancia.TienePermiso(CodigosPermiso.AuditoriaClientesVer))
+            {
+                CargarClientes();
+            }
+        }
+
+        private void AplicarPermisos()
+        {
+            bool puedeVerSesiones = SesionActual.Instancia.TienePermiso(CodigosPermiso.AuditoriaSesionesVer);
+            bool puedeVerClientes = SesionActual.Instancia.TienePermiso(CodigosPermiso.AuditoriaClientesVer);
+
+            this.btnSesActualizar.Enabled = puedeVerSesiones;
+            this.btnSesLimpiar.Enabled = puedeVerSesiones;
+            this.btnCliActualizar.Enabled = puedeVerClientes;
+            this.btnCliLimpiar.Enabled = puedeVerClientes;
+
+            if (!puedeVerSesiones && this.tabAuditoria.TabPages.Contains(this.tabSesiones))
+            {
+                this.tabAuditoria.TabPages.Remove(this.tabSesiones);
+            }
+
+            if (!puedeVerClientes && this.tabAuditoria.TabPages.Contains(this.tabClientes))
+            {
+                this.tabAuditoria.TabPages.Remove(this.tabClientes);
+            }
         }
 
         private void InitializeComponent()

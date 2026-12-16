@@ -1,4 +1,5 @@
 using GymFlow.Aplicacion;
+using GymFlow.Dominio;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -68,8 +69,21 @@ namespace GymFlow.InterfazUsuario
             _reporteServicio = reporteServicio;
 
             InitializeComponent();
-            CargarFiltrosDisponibles();
-            ConsultarReporte();
+            AplicarPermisos();
+            if (SesionActual.Instancia.TienePermiso(CodigosPermiso.ReporteOcupacionVer))
+            {
+                CargarFiltrosDisponibles();
+                ConsultarReporte();
+            }
+        }
+
+        private void AplicarPermisos()
+        {
+            bool puedeVer = SesionActual.Instancia.TienePermiso(CodigosPermiso.ReporteOcupacionVer);
+            bool puedeExportar = SesionActual.Instancia.TienePermiso(CodigosPermiso.ReporteOcupacionExportar);
+
+            this.btnConsultar.Enabled = puedeVer;
+            this.btnExportarCsv.Enabled = _ultimoReporte != null && puedeExportar;
         }
 
         private void InitializeComponent()
@@ -496,7 +510,7 @@ namespace GymFlow.InterfazUsuario
             finally
             {
                 this.Cursor = Cursors.Default;
-                this.btnConsultar.Enabled = true;
+                this.btnConsultar.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.ReporteOcupacionVer);
             }
         }
 
@@ -566,7 +580,7 @@ namespace GymFlow.InterfazUsuario
                 this.lblEstado.Text = $"Fecha de referencia: {reporte.FechaReferencia:dd/MM/yyyy} — {reporte.Actividades.Count} actividad(es) | {reporte.DetalleInscriptos.Count} registro(s) en detalle.";
             }
 
-            this.btnExportarCsv.Enabled = true;
+            this.btnExportarCsv.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.ReporteOcupacionExportar);
             this.pnlGraficoActividades.Invalidate();
         }
 
