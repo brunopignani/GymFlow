@@ -9,8 +9,10 @@ namespace GymFlow.Abstracciones
         Accion GetAccionByCodigo(string codigo);
         bool AddModulo(Modulo modulo);
         bool AddFormulario(Formulario formulario);
+        bool UpdateFormulario(Formulario formulario);
         bool AddAccion(Accion accion);
         List<Modulo> GetAllModulosConFormulariosYAcciones();
         int EliminarAccionesObsoletas(ISet<string> codigosVigentes);
+        int EliminarModulosVacios();
     }
 }

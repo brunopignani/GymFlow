@@ -19,19 +19,13 @@ namespace GymFlow.Aplicacion
         private static readonly (string Modulo, (string Formulario, string Codigo, string NombreAccion)[] Acciones)[] CatalogoSeguridad =
         {
             (
-                "Mostrador",
-                new[]
-                {
-                    ("Inscripción a actividades", CodigosPermiso.InscripcionesVer, "Consultar inscripciones"),
-                    ("Inscripción a actividades", CodigosPermiso.InscripcionesAlta, "Inscribir cliente"),
-                    ("Inscripción a actividades", CodigosPermiso.InscripcionesBaja, "Desinscribir cliente"),
-                    ("Autoingreso", CodigosPermiso.AutoingresoUsar, "Validar autoingreso")
-                }
-            ),
-            (
                 "Gestión",
                 new[]
                 {
+                    ("Autoingreso", CodigosPermiso.AutoingresoUsar, "Validar autoingreso"),
+                    ("Inscripción a actividades", CodigosPermiso.InscripcionesVer, "Consultar inscripciones"),
+                    ("Inscripción a actividades", CodigosPermiso.InscripcionesAlta, "Inscribir cliente"),
+                    ("Inscripción a actividades", CodigosPermiso.InscripcionesBaja, "Desinscribir cliente"),
                     ("Gestionar clientes", CodigosPermiso.ClientesVer, "Consultar clientes"),
                     ("Gestionar clientes", CodigosPermiso.ClientesAlta, "Alta de cliente"),
                     ("Gestionar clientes", CodigosPermiso.ClientesModificar, "Modificar cliente"),
@@ -39,9 +33,7 @@ namespace GymFlow.Aplicacion
                     ("Gestionar actividades", CodigosPermiso.ActividadesVer, "Consultar actividades"),
                     ("Gestionar actividades", CodigosPermiso.ActividadesAlta, "Alta de actividad"),
                     ("Gestionar actividades", CodigosPermiso.ActividadesModificar, "Modificar actividad"),
-                    ("Gestionar actividades", CodigosPermiso.ActividadesBaja, "Baja de actividad"),
-                    ("Precio de cuota mensual", CodigosPermiso.CuotaVer, "Consultar precio de cuota mensual"),
-                    ("Precio de cuota mensual", CodigosPermiso.CuotaEditarPrecio, "Editar precio de cuota mensual")
+                    ("Gestionar actividades", CodigosPermiso.ActividadesBaja, "Baja de actividad")
                 }
             ),
             (
@@ -53,7 +45,9 @@ namespace GymFlow.Aplicacion
                     ("Nota de crédito", CodigosPermiso.NotaCreditoEmitir, "Emitir notas de crédito"),
                     ("Ajuste de cuenta", CodigosPermiso.AjusteCuentaRegistrar, "Registrar ajustes de cuenta"),
                     ("Débito mensual", CodigosPermiso.DebitoMensualEmitir, "Emitir débitos mensuales"),
-                    ("Baja por morosidad", CodigosPermiso.MorososBaja, "Dar de baja inscripciones por morosidad")
+                    ("Baja por morosidad", CodigosPermiso.MorososBaja, "Dar de baja inscripciones por morosidad"),
+                    ("Precio de cuota mensual", CodigosPermiso.CuotaVer, "Consultar precio de cuota mensual"),
+                    ("Precio de cuota mensual", CodigosPermiso.CuotaEditarPrecio, "Editar precio de cuota mensual")
                 }
             ),
             (
@@ -217,8 +211,9 @@ namespace GymFlow.Aplicacion
 
                 foreach (var definicionAccion in definicionModulo.Acciones)
                 {
-                    Formulario formulario = modulo.Formularios.FirstOrDefault(
-                        f => string.Equals(f.Nombre, definicionAccion.Formulario, StringComparison.OrdinalIgnoreCase));
+                    Formulario formulario = modulosExistentes
+                        .SelectMany(m => m.Formularios)
+                        .FirstOrDefault(f => string.Equals(f.Nombre, definicionAccion.Formulario, StringComparison.OrdinalIgnoreCase));
 
                     if (formulario == null)
                     {
@@ -231,6 +226,27 @@ namespace GymFlow.Aplicacion
                         if (!_accionRepositorio.AddFormulario(formulario))
                         {
                             throw new InvalidOperationException($"No se pudo crear el formulario '{definicionAccion.Formulario}'.");
+                        }
+
+                        if (!modulo.Formularios.Any(f => f.Id == formulario.Id))
+                        {
+                            modulo.Formularios.Add(formulario);
+                        }
+                    }
+                    else if (formulario.ModuloId != modulo.Id)
+                    {
+                        Modulo moduloAnterior = modulosExistentes.FirstOrDefault(m => m.Id == formulario.ModuloId);
+                        if (moduloAnterior != null)
+                        {
+                            moduloAnterior.Formularios.Remove(formulario);
+                        }
+
+                        formulario.ModuloId = modulo.Id;
+                        formulario.Modulo = modulo;
+
+                        if (!_accionRepositorio.UpdateFormulario(formulario))
+                        {
+                            throw new InvalidOperationException($"No se pudo reasignar el formulario '{definicionAccion.Formulario}' al módulo '{modulo.Nombre}'.");
                         }
 
                         if (!modulo.Formularios.Any(f => f.Id == formulario.Id))
@@ -258,6 +274,8 @@ namespace GymFlow.Aplicacion
                     }
                 }
             }
+
+            _accionRepositorio.EliminarModulosVacios();
 
             return accionesNuevas;
         }

@@ -106,7 +106,7 @@ namespace GymFlow.Tests
             Assert.AreEqual(15000m, mensual.Precio);
 
             CollectionAssert.AreEquivalent(
-                new[] { "Mostrador", "Gestión", "Finanzas", "Seguridad", "Reportes" },
+                new[] { "Gestión", "Finanzas", "Seguridad", "Reportes" },
                 datos.Modulos.Select(m => m.Nombre).ToList());
             Assert.AreEqual(17, datos.Formularios.Count);
             Assert.AreEqual(41, datos.Acciones.Count);
@@ -137,7 +137,7 @@ namespace GymFlow.Tests
 
             Assert.AreEqual(2, datos.Tipos.Count);
             Assert.AreEqual(1, datos.Cuotas.Count);
-            Assert.AreEqual(5, datos.Modulos.Count);
+            Assert.AreEqual(4, datos.Modulos.Count);
             Assert.AreEqual(17, datos.Formularios.Count);
             Assert.AreEqual(41, datos.Acciones.Count);
             Assert.AreEqual(2, datos.Grupos.Count);
@@ -220,6 +220,39 @@ namespace GymFlow.Tests
             Assert.AreEqual(0, usr.AccionesDirectas.Count);
             CollectionAssert.AreEquivalent(TodosLosCodigosAtomicos, admin.ObtenerCodigosPermiso().ToList());
             CollectionAssert.AreEquivalent(CodigosRecepcionistaAtomicos, recep.ObtenerCodigosPermiso().ToList());
+        }
+
+        [TestMethod]
+        public void Inicializar_ConFormulariosEnModuloAnterior_ReasignaYEliminaMostradorVacio()
+        {
+            DatosEnMemoria datos = new DatosEnMemoria();
+            Modulo mostrador = new Modulo { Id = 1, Nombre = "Mostrador" };
+            Modulo gestion = new Modulo { Id = 2, Nombre = "Gestión" };
+            Formulario formAuto = new Formulario { Id = 1, Nombre = "Autoingreso", ModuloId = 1, Modulo = mostrador };
+            Formulario formCuota = new Formulario { Id = 2, Nombre = "Precio de cuota mensual", ModuloId = 2, Modulo = gestion };
+            mostrador.Formularios.Add(formAuto);
+            gestion.Formularios.Add(formCuota);
+            Accion accAuto = new Accion { Id = 1, Codigo = CodigosPermiso.AutoingresoUsar, Nombre = "Validar autoingreso", FormularioId = 1, Formulario = formAuto };
+            Accion accCuota = new Accion { Id = 2, Codigo = CodigosPermiso.CuotaVer, Nombre = "Consultar precio", FormularioId = 2, Formulario = formCuota };
+            formAuto.Acciones.Add(accAuto);
+            formCuota.Acciones.Add(accCuota);
+
+            datos.Modulos.Add(mostrador);
+            datos.Modulos.Add(gestion);
+            datos.Formularios.Add(formAuto);
+            datos.Formularios.Add(formCuota);
+            datos.Acciones.Add(accAuto);
+            datos.Acciones.Add(accCuota);
+
+            InicializadorDatosServicio servicio = CrearServicio(datos);
+            servicio.Inicializar();
+
+            Assert.AreEqual(4, datos.Modulos.Count);
+            Assert.IsFalse(datos.Modulos.Any(m => m.Nombre == "Mostrador"));
+            Assert.AreEqual(17, datos.Formularios.Count);
+            Assert.AreEqual(41, datos.Acciones.Count);
+            Assert.AreEqual("Gestión", datos.Formularios.Single(f => f.Nombre == "Autoingreso").Modulo.Nombre);
+            Assert.AreEqual("Finanzas", datos.Formularios.Single(f => f.Nombre == "Precio de cuota mensual").Modulo.Nombre);
         }
     }
 }

@@ -932,6 +932,20 @@ namespace GymFlow.Tests
             return true;
         }
 
+        public bool UpdateFormulario(Formulario formulario)
+        {
+            Formulario existente = _datos.Formularios.FirstOrDefault(f => f.Id == formulario.Id);
+            if (existente == null)
+            {
+                return false;
+            }
+
+            existente.Nombre = formulario.Nombre;
+            existente.ModuloId = formulario.ModuloId;
+            existente.Modulo = _datos.Modulos.FirstOrDefault(m => m.Id == formulario.ModuloId);
+            return true;
+        }
+
         public bool AddAccion(Accion accion)
         {
             accion.Id = _datos.Acciones.Count == 0 ? 1 : _datos.Acciones.Max(a => a.Id) + 1;
@@ -1011,6 +1025,20 @@ namespace GymFlow.Tests
             }
 
             return obsoletas.Count;
+        }
+
+        public int EliminarModulosVacios()
+        {
+            List<Modulo> vacios = _datos.Modulos
+                .Where(m => m.Formularios.Count == 0)
+                .ToList();
+
+            foreach (Modulo modulo in vacios)
+            {
+                _datos.Modulos.Remove(modulo);
+            }
+
+            return vacios.Count;
         }
     }
 

@@ -42,6 +42,12 @@ namespace GymFlow.Repositorio
             return _contexto.SaveChanges() > 0;
         }
 
+        public bool UpdateFormulario(Formulario formulario)
+        {
+            _contexto.Formularios.Update(formulario);
+            return _contexto.SaveChanges() > 0;
+        }
+
         public bool AddAccion(Accion accion)
         {
             _contexto.Acciones.Add(accion);
@@ -117,6 +123,23 @@ namespace GymFlow.Repositorio
             }
 
             return obsoletas.Count;
+        }
+
+        public int EliminarModulosVacios()
+        {
+            List<Modulo> vacios = _contexto.Modulos
+                .Include(m => m.Formularios)
+                .ToList()
+                .Where(m => m.Formularios.Count == 0)
+                .ToList();
+
+            if (vacios.Count > 0)
+            {
+                _contexto.Modulos.RemoveRange(vacios);
+                _contexto.SaveChanges();
+            }
+
+            return vacios.Count;
         }
     }
 }
