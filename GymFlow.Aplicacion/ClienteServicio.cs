@@ -27,6 +27,7 @@ namespace GymFlow.Aplicacion
         private readonly IAuditoriaRepositorio _auditoriaRepositorio;
         private readonly ITransaccionBD _transaccionBD;
         private readonly IContextoUsuarioActual _contextoUsuario;
+        private readonly IAsistenciaRepositorio _asistenciaRepositorio;
 
 
         public ClienteServicio(
@@ -40,7 +41,8 @@ namespace GymFlow.Aplicacion
             IComprobanteRepositorio comprobanteRepositorio,
             IAuditoriaRepositorio auditoriaRepositorio,
             ITransaccionBD transaccionBD,
-            IContextoUsuarioActual contextoUsuario)
+            IContextoUsuarioActual contextoUsuario,
+            IAsistenciaRepositorio asistenciaRepositorio = null)
         {
             _contextoUsuario = contextoUsuario;
             _clienteRepositorio = clienteRepositorio;
@@ -53,6 +55,7 @@ namespace GymFlow.Aplicacion
             _comprobanteRepositorio = comprobanteRepositorio;
             _auditoriaRepositorio = auditoriaRepositorio;
             _transaccionBD = transaccionBD;
+            _asistenciaRepositorio = asistenciaRepositorio;
         }
 
         public ResultadoAutoingreso ValidarAutoingreso(int dni)
@@ -66,6 +69,8 @@ namespace GymFlow.Aplicacion
 
             if (cliente == null)
             {
+                RegistrarIntentoAsistencia(dni, null, false, "Socio no encontrado");
+
                 return new ResultadoAutoingreso
                 {
                     SocioEncontrado = false,
@@ -78,6 +83,8 @@ namespace GymFlow.Aplicacion
             CuotaCliente cuotaCliente = _cuotaClienteRepositorio.GetCuotaActivaByCliente(cliente.Id);
             string estado = DeterminarEstadoCuota(cuotaCliente, DateTime.Today);
             bool accesoPermitido = estado == EstadosCliente.Activo;
+
+            RegistrarIntentoAsistencia(dni, cliente.Id, accesoPermitido, ObtenerMotivoAsistencia(estado));
 
             List<Inscripcion> inscripciones = _inscripcionRepositorio.GetInscripcionesByCliente(cliente.Id) ?? new List<Inscripcion>();
             List<string> actividades = inscripciones
@@ -97,6 +104,43 @@ namespace GymFlow.Aplicacion
                 FechaVencimiento = cuotaCliente?.FechaVencimiento,
                 Actividades = actividades
             };
+        }
+
+        private void RegistrarIntentoAsistencia(int dni, int? clienteId, bool accesoPermitido, string motivo)
+        {
+            if (_asistenciaRepositorio == null)
+            {
+                return;
+            }
+
+            _asistenciaRepositorio.Add(new Asistencia
+            {
+                FechaHora = DateTime.Now,
+                DniIngresado = dni,
+                ClienteId = clienteId,
+                Resultado = accesoPermitido ? ResultadosAsistencia.Permitido : ResultadosAsistencia.Denegado,
+                Motivo = motivo
+            });
+        }
+
+        private static string ObtenerMotivoAsistencia(string estado)
+        {
+            if (estado == EstadosCliente.Activo)
+            {
+                return "Cuota vigente";
+            }
+
+            if (estado == EstadosCliente.Vencido)
+            {
+                return "Cuota vencida";
+            }
+
+            if (estado == EstadosCliente.Pendiente)
+            {
+                return "Cuota pendiente de pago";
+            }
+
+            return "Sin cuota asignada";
         }
 
         public List<Cliente> GetAllClientes()

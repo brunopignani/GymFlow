@@ -12,5 +12,8 @@ namespace GymFlow.Abstracciones
         List<SaldoPorTipoMovimientoConsulta> ObtenerTotalesMovimientosPorClientes(IEnumerable<int> clienteIds);
         List<string> ObtenerMetodosPagoDisponibles();
         List<EmpleadoFiltroConsulta> ObtenerEmpleadosParaFiltro();
+        List<AsistenciaConsulta> ObtenerAsistencias(DateTime desde, DateTime hasta);
+        List<UltimaAsistenciaClienteConsulta> ObtenerUltimaAsistenciaPorClientes(IEnumerable<int> clienteIds);
+        List<ClienteReporteConsulta> ObtenerTodosLosClientes();
     }
 }

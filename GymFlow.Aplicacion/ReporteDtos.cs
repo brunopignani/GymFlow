@@ -125,4 +125,117 @@ namespace GymFlow.Aplicacion
         public List<OcupacionActividadDto> Actividades { get; set; } = new List<OcupacionActividadDto>();
         public List<DetalleInscriptoActividadDto> DetalleInscriptos { get; set; } = new List<DetalleInscriptoActividadDto>();
     }
+
+    public class FiltroReporteOcupacionAsistencias
+    {
+        public DateTime Desde { get; set; } = DateTime.Today.AddDays(-30);
+        public DateTime Hasta { get; set; } = DateTime.Today;
+        public int DiasRiesgoAbandono { get; set; } = 15;
+        public int? ActividadId { get; set; }
+        public bool SoloConCuposDisponibles { get; set; }
+    }
+
+    public class AsistenciasPorDiaDto
+    {
+        public DateTime Fecha { get; set; }
+        public int Total { get; set; }
+        public int Permitidos { get; set; }
+        public int Denegados { get; set; }
+    }
+
+    public class AsistenciasPorFranjaDto
+    {
+        public string Franja { get; set; }
+        public int Total { get; set; }
+        public int Permitidos { get; set; }
+        public int Denegados { get; set; }
+    }
+
+    public class AccesoDenegadoDto
+    {
+        public DateTime FechaHora { get; set; }
+        public int DniIngresado { get; set; }
+        public string NombreSocio { get; set; }
+        public string Motivo { get; set; }
+    }
+
+    public class SocioRiesgoAbandonoDto
+    {
+        public int ClienteId { get; set; }
+        public int Dni { get; set; }
+        public string NombreCompleto { get; set; }
+        public string Telefono { get; set; }
+        public DateTime? UltimaAsistencia { get; set; }
+        public int? DiasSinAsistir { get; set; }
+        public DateTime? FechaVencimientoCuota { get; set; }
+    }
+
+    public class ReporteOcupacionAsistenciasDto
+    {
+        public DateTime Desde { get; set; }
+        public DateTime Hasta { get; set; }
+        public DateTime FechaReferencia { get; set; }
+        public int DiasRiesgoAbandono { get; set; }
+
+        public int TotalActividades { get; set; }
+        public int CapacidadTotal { get; set; }
+        public int TotalInscripciones { get; set; }
+        public int CuposDisponiblesTotales { get; set; }
+        public decimal? PorcentajeOcupacionGlobal { get; set; }
+
+        public int TotalAsistencias { get; set; }
+        public int TotalPermitidos { get; set; }
+        public int TotalDenegados { get; set; }
+        public int TotalSociosActivos { get; set; }
+        public int TotalEnRiesgoAbandono { get; set; }
+
+        public List<OcupacionActividadDto> Actividades { get; set; } = new List<OcupacionActividadDto>();
+        public List<AsistenciasPorDiaDto> AsistenciasPorDia { get; set; } = new List<AsistenciasPorDiaDto>();
+        public List<AsistenciasPorFranjaDto> AsistenciasPorFranja { get; set; } = new List<AsistenciasPorFranjaDto>();
+        public List<AccesoDenegadoDto> AccesosDenegados { get; set; } = new List<AccesoDenegadoDto>();
+        public List<SocioRiesgoAbandonoDto> SociosEnRiesgo { get; set; } = new List<SocioRiesgoAbandonoDto>();
+    }
+
+    public class TramoMorosidadDto
+    {
+        public string Tramo { get; set; }
+        public int CantidadClientes { get; set; }
+        public decimal DeudaTotal { get; set; }
+    }
+
+    public class MorosoDetalleDto
+    {
+        public int ClienteId { get; set; }
+        public int Dni { get; set; }
+        public string NombreCompleto { get; set; }
+        public string Telefono { get; set; }
+        public string EstadoCuota { get; set; }
+        public DateTime? FechaVencimiento { get; set; }
+        public int DiasAtraso { get; set; }
+        public string Tramo { get; set; }
+        public decimal SaldoAdeudado { get; set; }
+        public bool TieneInscripciones { get; set; }
+    }
+
+    public class ProximoVencimientoDto
+    {
+        public int ClienteId { get; set; }
+        public int Dni { get; set; }
+        public string NombreCompleto { get; set; }
+        public string Telefono { get; set; }
+        public DateTime FechaVencimiento { get; set; }
+        public int DiasRestantes { get; set; }
+        public decimal SaldoActual { get; set; }
+    }
+
+    public class ReporteMorosidadYVencimientosDto
+    {
+        public DateTime FechaReferencia { get; set; }
+        public int TotalMorosos { get; set; }
+        public decimal DeudaTotal { get; set; }
+        public int TotalProximosVencimientos { get; set; }
+        public List<TramoMorosidadDto> ResumenPorTramo { get; set; } = new List<TramoMorosidadDto>();
+        public List<MorosoDetalleDto> Morosos { get; set; } = new List<MorosoDetalleDto>();
+        public List<ProximoVencimientoDto> ProximosVencimientos { get; set; } = new List<ProximoVencimientoDto>();
+    }
 }

@@ -18,6 +18,7 @@ namespace GymFlow.InterfazUsuario
 
         private readonly ReporteServicio _reporteServicio;
         private ReporteFinancieroDto _ultimoReporte;
+        private ReporteMorosidadYVencimientosDto _ultimoMorosidad;
         private string _ultimoEmpleadoFiltroTexto;
 
         private Font _fuenteKpiTitulo;
@@ -54,6 +55,8 @@ namespace GymFlow.InterfazUsuario
         private TabControl tabContenido;
         private TabPage tabEvolucion;
         private TabPage tabMetodosPago;
+        private TabPage tabMorosidad;
+        private TabPage tabProximos;
 
         private PanelGraficoFinanciero pnlGraficoEvolucion;
         private DataGridView dgvEvolucion;
@@ -61,6 +64,13 @@ namespace GymFlow.InterfazUsuario
         private PanelGraficoFinanciero pnlGraficoMetodos;
         private DataGridView dgvMetodosPago;
         private Label lblSubtotalMetodosDetalle;
+
+        private Label lblResumenMorosidad;
+        private DataGridView dgvTramosMorosidad;
+        private DataGridView dgvMorosos;
+
+        private Label lblResumenProximos;
+        private DataGridView dgvProximos;
 
         private Label lblEstado;
 
@@ -203,6 +213,9 @@ namespace GymFlow.InterfazUsuario
             this.cmsExportarCsv.Items.Add("Resumen de indicadores...", null, this.mnuExportarResumen_Click);
             this.cmsExportarCsv.Items.Add("Evolución mensual...", null, this.mnuExportarEvolucion_Click);
             this.cmsExportarCsv.Items.Add("Desglose por medios de pago...", null, this.mnuExportarMetodosPago_Click);
+            this.cmsExportarCsv.Items.Add(new ToolStripSeparator());
+            this.cmsExportarCsv.Items.Add("Morosidad y antigüedad...", null, this.mnuExportarMorosidad_Click);
+            this.cmsExportarCsv.Items.Add("Próximos vencimientos (7 días)...", null, this.mnuExportarProximos_Click);
 
             this.btnExportarCsv = new Button
             {
@@ -405,11 +418,88 @@ namespace GymFlow.InterfazUsuario
 
             this.tabContenido.TabPages.Add(this.tabEvolucion);
             this.tabContenido.TabPages.Add(this.tabMetodosPago);
+
+            // Pestaña Morosidad y antigüedad
+            this.tabMorosidad = new TabPage("Morosidad y antigüedad");
+            this.lblResumenMorosidad = new Label
+            {
+                Dock = DockStyle.Top,
+                Height = 26,
+                Padding = new Padding(6, 5, 6, 3),
+                Font = _fuenteNegrita,
+                ForeColor = EstiloGrillaUI.ColorTextoRojo,
+                BackColor = Color.FromArgb(254, 242, 242),
+                Text = string.Empty
+            };
+
+            SplitContainer splitMorosidad = new SplitContainer
+            {
+                Dock = DockStyle.Fill,
+                Orientation = Orientation.Horizontal,
+                SplitterDistance = 130,
+                Panel1MinSize = 100,
+                Panel2MinSize = 120
+            };
+
+            this.dgvTramosMorosidad = CrearGrillaBase();
+            this.dgvTramosMorosidad.Columns.Add("colTramo", "Tramo de atraso");
+            this.dgvTramosMorosidad.Columns.Add("colTramoCant", "Clientes");
+            this.dgvTramosMorosidad.Columns.Add("colTramoDeuda", "Deuda total");
+            EstiloGrillaUI.Aplicar(this.dgvTramosMorosidad, "colTramoCant", "colTramoDeuda");
+
+            this.dgvMorosos = CrearGrillaBase();
+            this.dgvMorosos.Columns.Add("colMorDni", "DNI");
+            this.dgvMorosos.Columns.Add("colMorSocio", "Socio");
+            this.dgvMorosos.Columns.Add("colMorTel", "Teléfono");
+            this.dgvMorosos.Columns.Add("colMorEstado", "Estado");
+            this.dgvMorosos.Columns.Add("colMorVenc", "Vencimiento");
+            this.dgvMorosos.Columns.Add("colMorDias", "Días atraso");
+            this.dgvMorosos.Columns.Add("colMorTramo", "Tramo");
+            this.dgvMorosos.Columns.Add("colMorSaldo", "Saldo adeudado");
+            this.dgvMorosos.Columns.Add("colMorInsc", "Inscripto");
+            EstiloGrillaUI.Aplicar(this.dgvMorosos, "colMorDni", "colMorDias", "colMorSaldo");
+
+            splitMorosidad.Panel1.Padding = new Padding(6, 4, 6, 3);
+            splitMorosidad.Panel2.Padding = new Padding(6, 3, 6, 6);
+            splitMorosidad.Panel1.Controls.Add(this.dgvTramosMorosidad);
+            splitMorosidad.Panel2.Controls.Add(this.dgvMorosos);
+            this.tabMorosidad.Controls.Add(splitMorosidad);
+            this.tabMorosidad.Controls.Add(this.lblResumenMorosidad);
+
+            // Pestaña Próximos vencimientos (7 días)
+            this.tabProximos = new TabPage("Próximos vencimientos (7 días)");
+            this.lblResumenProximos = new Label
+            {
+                Dock = DockStyle.Top,
+                Height = 26,
+                Padding = new Padding(6, 5, 6, 3),
+                Font = _fuenteNegrita,
+                ForeColor = EstiloGrillaUI.ColorTextoAmbar,
+                BackColor = Color.FromArgb(255, 251, 235),
+                Text = string.Empty
+            };
+
+            this.dgvProximos = CrearGrillaBase();
+            this.dgvProximos.Columns.Add("colProxDni", "DNI");
+            this.dgvProximos.Columns.Add("colProxSocio", "Socio");
+            this.dgvProximos.Columns.Add("colProxTel", "Teléfono");
+            this.dgvProximos.Columns.Add("colProxVenc", "Vencimiento");
+            this.dgvProximos.Columns.Add("colProxDias", "Días restantes");
+            this.dgvProximos.Columns.Add("colProxSaldo", "Saldo actual");
+            EstiloGrillaUI.Aplicar(this.dgvProximos, "colProxDni", "colProxDias", "colProxSaldo");
+
+            Panel pnlProx = new Panel { Dock = DockStyle.Fill, Padding = new Padding(6) };
+            pnlProx.Controls.Add(this.dgvProximos);
+            this.tabProximos.Controls.Add(pnlProx);
+            this.tabProximos.Controls.Add(this.lblResumenProximos);
+
+            this.tabContenido.TabPages.Add(this.tabMorosidad);
+            this.tabContenido.TabPages.Add(this.tabProximos);
         }
 
         private static DataGridView CrearGrillaBase()
         {
-            return new DataGridView
+            DataGridView dgv = new DataGridView
             {
                 Dock = DockStyle.Fill,
                 ReadOnly = true,
@@ -421,6 +511,8 @@ namespace GymFlow.InterfazUsuario
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                 BackgroundColor = SystemColors.Window
             };
+            EstiloGrillaUI.Aplicar(dgv);
+            return dgv;
         }
 
         private void CargarFiltrosDisponibles()
@@ -503,10 +595,12 @@ namespace GymFlow.InterfazUsuario
                 }
 
                 _ultimoReporte = reporte;
+                _ultimoMorosidad = _reporteServicio.ObtenerReporteMorosidadYVencimientos();
                 _ultimoEmpleadoFiltroTexto = empleadoSeleccionado?.EmpleadoId.HasValue == true
                     ? empleadoSeleccionado.Texto
                     : null;
                 MostrarReporte(reporte);
+                MostrarMorosidadYVencimientos(_ultimoMorosidad);
             }
             catch (ArgumentException ex)
             {
@@ -606,9 +700,85 @@ namespace GymFlow.InterfazUsuario
             this.pnlGraficoMetodos.Invalidate();
         }
 
+        private void MostrarMorosidadYVencimientos(ReporteMorosidadYVencimientosDto datos)
+        {
+            this.dgvTramosMorosidad.Rows.Clear();
+            this.dgvMorosos.Rows.Clear();
+            this.dgvProximos.Rows.Clear();
+
+            if (datos == null)
+            {
+                this.lblResumenMorosidad.Text = string.Empty;
+                this.lblResumenProximos.Text = string.Empty;
+                return;
+            }
+
+            this.lblResumenMorosidad.Text = $"Morosidad global (inscriptos y no inscriptos): {datos.TotalMorosos} socio(s) | Deuda total: {FormatearMoneda(datos.DeudaTotal)}";
+
+            foreach (TramoMorosidadDto tramo in datos.ResumenPorTramo)
+            {
+                int idx = this.dgvTramosMorosidad.Rows.Add(
+                    tramo.Tramo,
+                    tramo.CantidadClientes,
+                    FormatearMoneda(tramo.DeudaTotal));
+                if (tramo.Tramo == "+60 días" && tramo.CantidadClientes > 0)
+                {
+                    this.dgvTramosMorosidad.Rows[idx].DefaultCellStyle.ForeColor = EstiloGrillaUI.ColorTextoRojo;
+                    this.dgvTramosMorosidad.Rows[idx].DefaultCellStyle.Font = _fuenteNegrita;
+                }
+            }
+
+            foreach (MorosoDetalleDto m in datos.Morosos)
+            {
+                int idx = this.dgvMorosos.Rows.Add(
+                    m.Dni,
+                    m.NombreCompleto,
+                    string.IsNullOrWhiteSpace(m.Telefono) ? "—" : m.Telefono,
+                    m.EstadoCuota,
+                    m.FechaVencimiento.HasValue ? m.FechaVencimiento.Value.ToString("dd/MM/yyyy", CulturaAr) : "—",
+                    m.DiasAtraso,
+                    m.Tramo,
+                    FormatearMoneda(m.SaldoAdeudado),
+                    m.TieneInscripciones ? "Sí" : "No");
+
+                if (m.Tramo == "+60 días")
+                {
+                    this.dgvMorosos.Rows[idx].DefaultCellStyle.BackColor = Color.FromArgb(254, 226, 226);
+                    this.dgvMorosos.Rows[idx].Cells["colMorTramo"].Style.ForeColor = EstiloGrillaUI.ColorTextoRojo;
+                    this.dgvMorosos.Rows[idx].Cells["colMorTramo"].Style.Font = _fuenteNegrita;
+                }
+
+                if (m.SaldoAdeudado > 0m)
+                {
+                    this.dgvMorosos.Rows[idx].Cells["colMorSaldo"].Style.ForeColor = EstiloGrillaUI.ColorTextoRojo;
+                }
+            }
+
+            this.lblResumenProximos.Text = $"Cuotas activas que vencen en los próximos 7 días (al {datos.FechaReferencia:dd/MM/yyyy}): {datos.TotalProximosVencimientos} socio(s)";
+
+            foreach (ProximoVencimientoDto p in datos.ProximosVencimientos)
+            {
+                int idx = this.dgvProximos.Rows.Add(
+                    p.Dni,
+                    p.NombreCompleto,
+                    string.IsNullOrWhiteSpace(p.Telefono) ? "—" : p.Telefono,
+                    p.FechaVencimiento.ToString("dd/MM/yyyy", CulturaAr),
+                    p.DiasRestantes,
+                    FormatearMoneda(p.SaldoActual));
+
+                if (p.DiasRestantes <= 2)
+                {
+                    this.dgvProximos.Rows[idx].DefaultCellStyle.BackColor = Color.FromArgb(254, 243, 199);
+                    this.dgvProximos.Rows[idx].Cells["colProxDias"].Style.ForeColor = EstiloGrillaUI.ColorTextoAmbar;
+                    this.dgvProximos.Rows[idx].Cells["colProxDias"].Style.Font = _fuenteNegrita;
+                }
+            }
+        }
+
         private void LimpiarResultados(string mensajeEstado)
         {
             _ultimoReporte = null;
+            _ultimoMorosidad = null;
             _ultimoEmpleadoFiltroTexto = null;
             this.btnExportarCsv.Enabled = false;
             this.lblValFacturadoBruto.Text = "—";
@@ -621,8 +791,13 @@ namespace GymFlow.InterfazUsuario
             this.lblSubRelacion.Text = string.Empty;
             this.lblValSubtotalMetodos.Text = "—";
             this.lblSubtotalMetodosDetalle.Text = string.Empty;
+            this.lblResumenMorosidad.Text = string.Empty;
+            this.lblResumenProximos.Text = string.Empty;
             this.dgvEvolucion.Rows.Clear();
             this.dgvMetodosPago.Rows.Clear();
+            this.dgvTramosMorosidad.Rows.Clear();
+            this.dgvMorosos.Rows.Clear();
+            this.dgvProximos.Rows.Clear();
             this.lblEstado.Text = mensajeEstado ?? string.Empty;
             this.pnlGraficoEvolucion.Invalidate();
             this.pnlGraficoMetodos.Invalidate();
@@ -922,6 +1097,61 @@ namespace GymFlow.InterfazUsuario
                 "Exportar desglose por medios de pago",
                 nombreSugerido,
                 ExportadorCsv.ExportarDesgloseMetodosPago);
+        }
+
+        private void mnuExportarMorosidad_Click(object sender, EventArgs e)
+        {
+            if (_ultimoMorosidad == null)
+            {
+                return;
+            }
+
+            string nombreSugerido = $"reporte_morosidad_global_{_ultimoMorosidad.FechaReferencia:yyyyMMdd}.csv";
+            ExportarCsvTextoConDialogo(
+                "Exportar morosidad y antigüedad",
+                nombreSugerido,
+                ExportadorCsv.ExportarMorosidadGlobal(_ultimoMorosidad));
+        }
+
+        private void mnuExportarProximos_Click(object sender, EventArgs e)
+        {
+            if (_ultimoMorosidad == null)
+            {
+                return;
+            }
+
+            string nombreSugerido = $"reporte_proximos_vencimientos_{_ultimoMorosidad.FechaReferencia:yyyyMMdd}.csv";
+            ExportarCsvTextoConDialogo(
+                "Exportar próximos vencimientos (7 días)",
+                nombreSugerido,
+                ExportadorCsv.ExportarProximosVencimientos(_ultimoMorosidad));
+        }
+
+        private void ExportarCsvTextoConDialogo(string tituloDialogo, string nombreSugerido, string contenido)
+        {
+            using (SaveFileDialog dlg = new SaveFileDialog())
+            {
+                dlg.Title = tituloDialogo;
+                dlg.Filter = "Archivo CSV (*.csv)|*.csv";
+                dlg.DefaultExt = "csv";
+                dlg.FileName = nombreSugerido;
+
+                if (dlg.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+
+                try
+                {
+                    ExportadorCsv.GuardarArchivo(dlg.FileName, contenido);
+                    MessageBox.Show(this, "Archivo CSV exportado correctamente en:\n" + dlg.FileName, "Exportar CSV", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine(ex.ToString());
+                    MessageBox.Show(this, "No se pudo exportar el archivo CSV.", "Exportar CSV", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
         }
 
         private void ExportarCsvConDialogo(

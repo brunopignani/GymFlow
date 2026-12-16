@@ -22,7 +22,9 @@ namespace GymFlow.Tests
                 new CuotaRepositorioEnMemoria(datos),
                 new ComprobanteRepositorioEnMemoria(datos),
                 new AuditoriaRepositorioEnMemoria(datos),
-                new TransaccionEnMemoria(datos), ContextoUsuarioEnMemoria.ConTodosLosPermisos());
+                new TransaccionEnMemoria(datos),
+                ContextoUsuarioEnMemoria.ConTodosLosPermisos(),
+                new AsistenciaRepositorioEnMemoria(datos));
         }
 
         private Cliente NuevoCliente(int dni)
@@ -614,6 +616,58 @@ namespace GymFlow.Tests
 
             Assert.IsFalse(servicio.UpdateCliente(actualizado));
             Assert.AreEqual(10111222, datos.Clientes[0].Dni);
+        }
+
+        [TestMethod]
+        public void ValidarAutoingreso_PersistePermitidoDenegadoYDniInexistente()
+        {
+            DatosEnMemoria datos = DatosEnMemoria.CrearBase();
+            datos.Clientes.Add(new Cliente { Id = 2, Dni = 20222333, Nombre = "Juan", Apellido = "AlDia", Telefono = "3415000002" });
+            datos.CuotasCliente.Add(new CuotaCliente { Id = 6, ClienteId = 2, CuotaId = 1, FechaVencimiento = DateTime.Today.AddDays(10), Estado = EstadosCliente.Activo });
+
+            ClienteServicio servicio = CrearServicio(datos);
+
+            ResultadoAutoingreso rPermitido = servicio.ValidarAutoingreso(20222333);
+            Assert.IsTrue(rPermitido.AccesoPermitido);
+
+            ResultadoAutoingreso rVencido = servicio.ValidarAutoingreso(10111222);
+            Assert.IsFalse(rVencido.AccesoPermitido);
+
+            ResultadoAutoingreso rInexistente = servicio.ValidarAutoingreso(99887766);
+            Assert.IsFalse(rInexistente.SocioEncontrado);
+
+            Assert.AreEqual(3, datos.Asistencias.Count);
+            Assert.AreEqual(ResultadosAsistencia.Permitido, datos.Asistencias[0].Resultado);
+            Assert.AreEqual(2, datos.Asistencias[0].ClienteId);
+            Assert.AreEqual(ResultadosAsistencia.Denegado, datos.Asistencias[1].Resultado);
+            Assert.AreEqual(1, datos.Asistencias[1].ClienteId);
+            Assert.AreEqual("Cuota vencida", datos.Asistencias[1].Motivo);
+            Assert.AreEqual(ResultadosAsistencia.Denegado, datos.Asistencias[2].Resultado);
+            Assert.IsNull(datos.Asistencias[2].ClienteId);
+            Assert.AreEqual("Socio no encontrado", datos.Asistencias[2].Motivo);
+        }
+
+        [TestMethod]
+        public void ValidarAutoingreso_SinPermiso_NoPersisteAsistencia()
+        {
+            DatosEnMemoria datos = DatosEnMemoria.CrearBase();
+            ClienteServicio servicioSinPermiso = new ClienteServicio(
+                new ClienteRepositorioEnMemoria(datos),
+                new PersonaRepositorioEnMemoria(datos),
+                new CuotaClienteRepositorioEnMemoria(datos),
+                new InscripcionRepositorioEnMemoria(datos),
+                new CuentaCorrienteRepositorioEnMemoria(datos),
+                new MovimientoRepositorioEnMemoria(datos),
+                new CuotaRepositorioEnMemoria(datos),
+                new ComprobanteRepositorioEnMemoria(datos),
+                new AuditoriaRepositorioEnMemoria(datos),
+                new TransaccionEnMemoria(datos),
+                ContextoUsuarioEnMemoria.SinPermisos(),
+                new AsistenciaRepositorioEnMemoria(datos));
+
+            ResultadoAutoingreso res = servicioSinPermiso.ValidarAutoingreso(10111222);
+            Assert.IsFalse(res.SocioEncontrado);
+            Assert.AreEqual(0, datos.Asistencias.Count);
         }
     }
 }

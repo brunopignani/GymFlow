@@ -72,6 +72,44 @@ namespace GymFlow.ContextoBD.Migrations
                     b.ToTable("Actividades");
                 });
 
+            modelBuilder.Entity("GymFlow.Dominio.Asistencia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ClienteId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DniIngresado")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FechaHora")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Resultado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FechaHora");
+
+                    b.HasIndex("Resultado");
+
+                    b.HasIndex("ClienteId", "FechaHora");
+
+                    b.ToTable("T_ASISTENCIA", (string)null);
+                });
+
             modelBuilder.Entity("GymFlow.Dominio.AuditoriaCliente", b =>
                 {
                     b.Property<int>("Id")
@@ -619,6 +657,16 @@ namespace GymFlow.ContextoBD.Migrations
                         .IsRequired();
 
                     b.Navigation("Formulario");
+                });
+
+            modelBuilder.Entity("GymFlow.Dominio.Asistencia", b =>
+                {
+                    b.HasOne("GymFlow.Dominio.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Cliente");
                 });
 
             modelBuilder.Entity("GymFlow.Dominio.AuditoriaCliente", b =>

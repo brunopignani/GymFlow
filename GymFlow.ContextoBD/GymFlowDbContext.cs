@@ -32,6 +32,7 @@ namespace GymFlow.ContextoBD
         public DbSet<Grupo> Grupos { get; set; }
         public DbSet<AuditoriaSesion> AuditoriasSesion { get; set; }
         public DbSet<AuditoriaCliente> AuditoriasCliente { get; set; }
+        public DbSet<Asistencia> Asistencias { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -147,6 +148,28 @@ namespace GymFlow.ContextoBD
 
             ConfigurarSeguridad(modelBuilder);
             ConfigurarAuditoria(modelBuilder);
+            ConfigurarAsistencias(modelBuilder);
+        }
+
+        private static void ConfigurarAsistencias(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<Asistencia>(e =>
+            {
+                e.ToTable("T_ASISTENCIA");
+                e.HasKey(a => a.Id);
+                e.Property(a => a.FechaHora).IsRequired();
+                e.Property(a => a.DniIngresado).IsRequired();
+                e.Property(a => a.Resultado).HasMaxLength(20).IsRequired();
+                e.Property(a => a.Motivo).HasMaxLength(150).IsRequired();
+                e.HasOne(a => a.Cliente)
+                    .WithMany()
+                    .HasForeignKey(a => a.ClienteId)
+                    .IsRequired(false)
+                    .OnDelete(DeleteBehavior.SetNull);
+                e.HasIndex(a => a.FechaHora);
+                e.HasIndex(a => new { a.ClienteId, a.FechaHora });
+                e.HasIndex(a => a.Resultado);
+            });
         }
 
         private static void ConfigurarSeguridad(ModelBuilder modelBuilder)

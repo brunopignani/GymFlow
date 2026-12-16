@@ -17,7 +17,7 @@ namespace GymFlow.InterfazUsuario
         private static readonly CultureInfo CulturaAr = CultureInfo.GetCultureInfo("es-AR");
 
         private readonly ReporteServicio _reporteServicio;
-        private ReporteOcupacionMorosidadDto _ultimoReporte;
+        private ReporteOcupacionAsistenciasDto _ultimoReporte;
 
         private Font _fuenteKpiTitulo;
         private Font _fuenteKpiValor;
@@ -25,42 +25,46 @@ namespace GymFlow.InterfazUsuario
         private Font _fuenteNegrita;
 
         private GroupBox grpFiltros;
+        private Label lblDesde;
+        private DateTimePicker dtpDesde;
+        private Label lblHasta;
+        private DateTimePicker dtpHasta;
         private Label lblActividad;
         private ComboBox cmbActividad;
-        private CheckBox chkSoloConMorosos;
         private CheckBox chkSoloConCupos;
-        private Label lblEstadoCuota;
-        private ComboBox cmbEstadoCuota;
-        private Label lblBusquedaCliente;
-        private TextBox txtBusquedaCliente;
+        private Label lblDiasRiesgo;
+        private NumericUpDown nudDiasRiesgo;
         private Button btnConsultar;
         private Button btnLimpiar;
         private Button btnExportarCsv;
         private ContextMenuStrip cmsExportarCsv;
 
         private GroupBox grpGlobales;
-        private Label lblValInscriptosTotales;
-        private Label lblSubInscriptosTotales;
-        private Label lblValOcupacionGlobal;
-        private Label lblSubOcupacionGlobal;
-        private Label lblValClientesUnicos;
-        private Label lblValActivos;
-        private Label lblValMorosos;
-        private Label lblValOtros;
-        private Label lblValDeudaGlobal;
-        private Label lblSubDeudaGlobal;
-        private Label lblValMorosidadGlobal;
+        private Label lblValOcupacion;
+        private Label lblSubOcupacion;
+        private Label lblValInscriptos;
+        private Label lblSubInscriptos;
+        private Label lblValPermitidos;
+        private Label lblSubPermitidos;
+        private Label lblValDenegados;
+        private Label lblSubDenegados;
+        private Label lblValRiesgo;
+        private Label lblSubRiesgo;
 
         private TabControl tabContenido;
-        private TabPage tabActividades;
-        private TabPage tabDetalle;
+        private TabPage tabOcupacion;
+        private TabPage tabAsistencias;
+        private TabPage tabRiesgo;
 
         private PanelGraficoOcupacion pnlGraficoActividades;
         private DataGridView dgvActividades;
 
-        private Panel pnlBannerDetalle;
-        private Label lblBannerDetalle;
-        private DataGridView dgvDetalle;
+        private DataGridView dgvFranjas;
+        private DataGridView dgvPorDia;
+        private DataGridView dgvDenegados;
+
+        private Label lblBannerRiesgo;
+        private DataGridView dgvRiesgo;
 
         private Label lblEstado;
 
@@ -88,13 +92,13 @@ namespace GymFlow.InterfazUsuario
 
         private void InitializeComponent()
         {
-            this.Text = "Reporte de ocupación y morosidad";
+            this.Text = "Reporte de ocupación y asistencias";
             this.Size = new Size(1080, 740);
             this.MinimumSize = new Size(980, 660);
             this.StartPosition = FormStartPosition.CenterParent;
 
             _fuenteKpiTitulo = new Font(this.Font.FontFamily, 8.25F, FontStyle.Regular);
-            _fuenteKpiValor = new Font(this.Font.FontFamily, 11F, FontStyle.Bold);
+            _fuenteKpiValor = new Font(this.Font.FontFamily, 11.5F, FontStyle.Bold);
             _fuenteKpiSubtitulo = new Font(this.Font.FontFamily, 7.5F, FontStyle.Italic);
             _fuenteNegrita = new Font(this.Font, FontStyle.Bold);
 
@@ -104,349 +108,327 @@ namespace GymFlow.InterfazUsuario
 
             this.lblEstado = new Label
             {
-                Dock = DockStyle.Bottom,
-                Height = 26,
-                Padding = new Padding(12, 4, 12, 4),
+                Location = new Point(12, 660),
+                Size = new Size(1040, 20),
+                Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
                 ForeColor = Color.DimGray,
-                TextAlign = ContentAlignment.MiddleLeft
+                Text = string.Empty
             };
 
-            Panel pnlSuperior = new Panel
-            {
-                Dock = DockStyle.Top,
-                Height = 264,
-                Padding = new Padding(12, 10, 12, 6)
-            };
-
-            this.grpGlobales.Dock = DockStyle.Fill;
-            this.grpFiltros.Dock = DockStyle.Top;
-            this.grpFiltros.Height = 98;
-
-            Panel separador = new Panel { Dock = DockStyle.Top, Height = 8 };
-
-            pnlSuperior.Controls.Add(this.grpGlobales);
-            pnlSuperior.Controls.Add(separador);
-            pnlSuperior.Controls.Add(this.grpFiltros);
-
-            Panel pnlCentral = new Panel
-            {
-                Dock = DockStyle.Fill,
-                Padding = new Padding(12, 0, 12, 6)
-            };
-            this.tabContenido.Dock = DockStyle.Fill;
-            pnlCentral.Controls.Add(this.tabContenido);
-
-            this.Controls.Add(pnlCentral);
-            this.Controls.Add(pnlSuperior);
+            this.Controls.Add(this.grpFiltros);
+            this.Controls.Add(this.grpGlobales);
+            this.Controls.Add(this.tabContenido);
             this.Controls.Add(this.lblEstado);
             this.AcceptButton = this.btnConsultar;
         }
 
         private void InicializarPanelFiltros()
         {
-            this.grpFiltros = new GroupBox { Text = "Filtros" };
-
-            // Fila 1: Filtros de actividades e indicadores globales
-            this.lblActividad = new Label { Location = new Point(14, 24), Size = new Size(64, 20), Text = "Actividad:" };
-            this.cmbActividad = new ComboBox
+            this.grpFiltros = new GroupBox
             {
-                Location = new Point(82, 20),
-                Size = new Size(210, 22),
-                DropDownStyle = ComboBoxStyle.DropDownList
+                Text = "Filtros",
+                Location = new Point(12, 10),
+                Size = new Size(1040, 86),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
 
-            this.chkSoloConMorosos = new CheckBox
+            this.lblDesde = new Label { Text = "Desde:", Location = new Point(14, 24), Size = new Size(46, 20) };
+            this.dtpDesde = new DateTimePicker
             {
-                Location = new Point(312, 22),
-                Size = new Size(195, 20),
-                Text = "Solo actividades con morosos"
+                Location = new Point(62, 20),
+                Size = new Size(115, 22),
+                Format = DateTimePickerFormat.Short,
+                Value = DateTime.Today.AddDays(-30)
+            };
+
+            this.lblHasta = new Label { Text = "Hasta:", Location = new Point(188, 24), Size = new Size(42, 20) };
+            this.dtpHasta = new DateTimePicker
+            {
+                Location = new Point(234, 20),
+                Size = new Size(115, 22),
+                Format = DateTimePickerFormat.Short,
+                Value = DateTime.Today
+            };
+
+            this.lblActividad = new Label { Text = "Actividad:", Location = new Point(365, 24), Size = new Size(60, 20) };
+            this.cmbActividad = new ComboBox
+            {
+                Location = new Point(428, 20),
+                Size = new Size(200, 22),
+                DropDownStyle = ComboBoxStyle.DropDownList
             };
 
             this.chkSoloConCupos = new CheckBox
             {
-                Location = new Point(518, 22),
-                Size = new Size(225, 20),
-                Text = "Solo actividades con cupos disponibles"
+                Text = "Solo con cupos disponibles",
+                Location = new Point(14, 52),
+                Size = new Size(185, 22)
             };
 
-            // Fila 2: Filtros exclusivos del detalle de inscriptos
-            this.lblEstadoCuota = new Label { Location = new Point(14, 58), Size = new Size(102, 20), Text = "Estado (detalle):" };
-            this.cmbEstadoCuota = new ComboBox
+            this.lblDiasRiesgo = new Label
             {
-                Location = new Point(118, 54),
-                Size = new Size(140, 22),
-                DropDownStyle = ComboBoxStyle.DropDownList
+                Text = "Riesgo de abandono (días sin asistir):",
+                Location = new Point(220, 54),
+                Size = new Size(210, 20)
             };
-            this.cmbEstadoCuota.Items.Add("Todos");
-            this.cmbEstadoCuota.Items.Add(EstadosCliente.Activo);
-            this.cmbEstadoCuota.Items.Add(EstadosCliente.Vencido);
-            this.cmbEstadoCuota.Items.Add(EstadosCliente.Pendiente);
-            this.cmbEstadoCuota.Items.Add(EstadosCliente.SinCuota);
-            this.cmbEstadoCuota.SelectedIndex = 0;
 
-            this.lblBusquedaCliente = new Label { Location = new Point(274, 58), Size = new Size(176, 20), Text = "Buscar cliente (DNI o nombre):" };
-            this.txtBusquedaCliente = new TextBox
+            this.nudDiasRiesgo = new NumericUpDown
             {
-                Location = new Point(452, 54),
-                Size = new Size(240, 22)
+                Location = new Point(432, 51),
+                Size = new Size(65, 22),
+                Minimum = 1,
+                Maximum = 180,
+                Value = 15
             };
 
             this.btnConsultar = new Button
             {
-                Location = new Point(754, 20),
-                Size = new Size(78, 26),
-                Text = "Consultar"
+                Text = "Consultar",
+                Location = new Point(665, 22),
+                Size = new Size(105, 30),
+                Font = _fuenteNegrita
             };
             this.btnConsultar.Click += new EventHandler(this.btnConsultar_Click);
 
             this.btnLimpiar = new Button
             {
-                Location = new Point(838, 20),
-                Size = new Size(70, 26),
-                Text = "Limpiar"
+                Text = "Limpiar",
+                Location = new Point(780, 22),
+                Size = new Size(95, 30)
             };
             this.btnLimpiar.Click += new EventHandler(this.btnLimpiar_Click);
 
-            this.cmsExportarCsv = new ContextMenuStrip();
-            this.cmsExportarCsv.Items.Add("Indicadores por actividad...", null, this.mnuExportarActividades_Click);
-            this.cmsExportarCsv.Items.Add("Detalle de inscriptos...", null, this.mnuExportarDetalle_Click);
-
             this.btnExportarCsv = new Button
             {
-                Location = new Point(754, 52),
-                Size = new Size(154, 26),
                 Text = "Exportar CSV ▾",
+                Location = new Point(885, 22),
+                Size = new Size(135, 30),
                 Enabled = false
             };
             this.btnExportarCsv.Click += new EventHandler(this.btnExportarCsv_Click);
 
-            this.grpFiltros.Controls.Add(this.lblActividad);
-            this.grpFiltros.Controls.Add(this.cmbActividad);
-            this.grpFiltros.Controls.Add(this.chkSoloConMorosos);
-            this.grpFiltros.Controls.Add(this.chkSoloConCupos);
-            this.grpFiltros.Controls.Add(this.lblEstadoCuota);
-            this.grpFiltros.Controls.Add(this.cmbEstadoCuota);
-            this.grpFiltros.Controls.Add(this.lblBusquedaCliente);
-            this.grpFiltros.Controls.Add(this.txtBusquedaCliente);
-            this.grpFiltros.Controls.Add(this.btnConsultar);
-            this.grpFiltros.Controls.Add(this.btnLimpiar);
-            this.grpFiltros.Controls.Add(this.btnExportarCsv);
+            this.cmsExportarCsv = new ContextMenuStrip();
+            ToolStripMenuItem itemExpOcupacion = new ToolStripMenuItem("Ocupación por actividad (.csv)");
+            itemExpOcupacion.Click += (s, e) => ExportarCsvSeccion("ocupacion_actividades", r => ExportadorCsv.ExportarOcupacionActividades(r));
+            ToolStripMenuItem itemExpAsistencias = new ToolStripMenuItem("Asistencias, franjas y denegados (.csv)");
+            itemExpAsistencias.Click += (s, e) => ExportarCsvSeccion("asistencias_horarios", r => ExportadorCsv.ExportarAsistenciasYDenegados(r));
+            ToolStripMenuItem itemExpRiesgo = new ToolStripMenuItem("Socios en riesgo de abandono (.csv)");
+            itemExpRiesgo.Click += (s, e) => ExportarCsvSeccion("riesgo_abandono", r => ExportadorCsv.ExportarSociosRiesgoAbandono(r));
+            this.cmsExportarCsv.Items.AddRange(new ToolStripItem[] { itemExpOcupacion, itemExpAsistencias, itemExpRiesgo });
+
+            this.grpFiltros.Controls.AddRange(new Control[]
+            {
+                this.lblDesde, this.dtpDesde,
+                this.lblHasta, this.dtpHasta,
+                this.lblActividad, this.cmbActividad,
+                this.chkSoloConCupos,
+                this.lblDiasRiesgo, this.nudDiasRiesgo,
+                this.btnConsultar, this.btnLimpiar, this.btnExportarCsv
+            });
         }
 
         private void InicializarPanelGlobales()
         {
             this.grpGlobales = new GroupBox
             {
-                Text = "Indicadores globales (actividades seleccionadas — no afectados por los filtros de detalle)",
-                BackColor = Color.FromArgb(240, 246, 252)
+                Text = "Indicadores globales",
+                Location = new Point(12, 102),
+                Size = new Size(1040, 82),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
 
             TableLayoutPanel tabla = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                ColumnCount = 4,
-                RowCount = 2,
-                Padding = new Padding(8, 4, 8, 6)
+                ColumnCount = 5,
+                RowCount = 1,
+                Padding = new Padding(6, 4, 6, 4)
             };
 
-            for (int c = 0; c < 4; c++)
+            for (int i = 0; i < 5; i++)
             {
-                tabla.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+                tabla.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
             }
-            for (int r = 0; r < 2; r++)
-            {
-                tabla.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-            }
+            tabla.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
-            tabla.Controls.Add(CrearTarjetaKpi("Total inscripciones", Color.FromArgb(30, 80, 140), out this.lblValInscriptosTotales, out this.lblSubInscriptosTotales), 0, 0);
-            tabla.Controls.Add(CrearTarjetaKpi("Ocupación global", Color.FromArgb(30, 80, 140), out this.lblValOcupacionGlobal, out this.lblSubOcupacionGlobal), 1, 0);
-            tabla.Controls.Add(CrearTarjetaKpi("Clientes únicos inscriptos", Color.FromArgb(40, 40, 40), out this.lblValClientesUnicos, out _), 2, 0);
-            tabla.Controls.Add(CrearTarjetaKpi("Morosidad global", Color.FromArgb(165, 45, 45), out this.lblValMorosidadGlobal, out _), 3, 0);
-
-            tabla.Controls.Add(CrearTarjetaKpi("Activos (únicos)", Color.FromArgb(25, 125, 65), out this.lblValActivos, out _), 0, 1);
-            tabla.Controls.Add(CrearTarjetaKpi("Morosos (únicos)", Color.FromArgb(175, 40, 40), out this.lblValMorosos, out _), 1, 1);
-            tabla.Controls.Add(CrearTarjetaKpi("Otros estados (únicos)", Color.FromArgb(140, 105, 30), out this.lblValOtros, out _), 2, 1);
-            tabla.Controls.Add(CrearTarjetaKpi("Deuda global morosos", Color.FromArgb(150, 30, 30), out this.lblValDeudaGlobal, out this.lblSubDeudaGlobal), 3, 1);
+            tabla.Controls.Add(CrearTarjetaKpi("Ocupación global", out this.lblValOcupacion, out this.lblSubOcupacion, Color.FromArgb(24, 92, 168)), 0, 0);
+            tabla.Controls.Add(CrearTarjetaKpi("Inscriptos / Capacidad", out this.lblValInscriptos, out this.lblSubInscriptos, Color.FromArgb(40, 60, 90)), 1, 0);
+            tabla.Controls.Add(CrearTarjetaKpi("Ingresos permitidos", out this.lblValPermitidos, out this.lblSubPermitidos, EstiloGrillaUI.ColorTextoVerde), 2, 0);
+            tabla.Controls.Add(CrearTarjetaKpi("Accesos denegados", out this.lblValDenegados, out this.lblSubDenegados, EstiloGrillaUI.ColorTextoRojo), 3, 0);
+            tabla.Controls.Add(CrearTarjetaKpi("En riesgo de abandono", out this.lblValRiesgo, out this.lblSubRiesgo, EstiloGrillaUI.ColorTextoAmbar), 4, 0);
 
             this.grpGlobales.Controls.Add(tabla);
         }
 
-        private Panel CrearTarjetaKpi(string titulo, Color colorValor, out Label lblValor, out Label lblSubtitulo)
+        private Panel CrearTarjetaKpi(string titulo, out Label lblValor, out Label lblSubtitulo, Color colorValor)
         {
-            Panel tarjeta = new Panel
+            Panel panel = new Panel
             {
                 Dock = DockStyle.Fill,
+                BorderStyle = BorderStyle.FixedSingle,
+                BackColor = Color.FromArgb(248, 250, 252),
                 Margin = new Padding(4),
-                Padding = new Padding(8, 4, 8, 4),
-                BackColor = Color.White,
-                BorderStyle = BorderStyle.FixedSingle
+                Padding = new Padding(6, 3, 6, 3)
             };
 
-            Label lblTitulo = new Label
+            Label lblTit = new Label
             {
-                Dock = DockStyle.Top,
-                Height = 16,
                 Text = titulo,
+                Font = _fuenteKpiTitulo,
                 ForeColor = Color.DimGray,
-                Font = _fuenteKpiTitulo
+                Dock = DockStyle.Top,
+                Height = 16
             };
 
             lblValor = new Label
             {
-                Dock = DockStyle.Top,
-                Height = 22,
                 Text = "—",
+                Font = _fuenteKpiValor,
                 ForeColor = colorValor,
-                Font = _fuenteKpiValor
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft
             };
 
             lblSubtitulo = new Label
             {
-                Dock = DockStyle.Fill,
                 Text = string.Empty,
+                Font = _fuenteKpiSubtitulo,
                 ForeColor = Color.Gray,
-                Font = _fuenteKpiSubtitulo
+                Dock = DockStyle.Bottom,
+                Height = 14
             };
 
-            tarjeta.Controls.Add(lblSubtitulo);
-            tarjeta.Controls.Add(lblValor);
-            tarjeta.Controls.Add(lblTitulo);
-            return tarjeta;
+            panel.Controls.Add(lblValor);
+            panel.Controls.Add(lblSubtitulo);
+            panel.Controls.Add(lblTit);
+            return panel;
         }
 
         private void InicializarContenido()
         {
-            this.tabContenido = new TabControl();
-            this.tabActividades = new TabPage("Ocupación por actividad");
-            this.tabDetalle = new TabPage("Detalle de inscriptos (filtrado)");
+            this.tabContenido = new TabControl
+            {
+                Location = new Point(12, 192),
+                Size = new Size(1040, 460),
+                Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
+            };
 
-            // Pestaña Actividades
-            SplitContainer splitAct = new SplitContainer
+            // Pestaña 1: Ocupación por actividad
+            this.tabOcupacion = new TabPage("Ocupación por actividad");
+            SplitContainer splitOcup = new SplitContainer
             {
                 Dock = DockStyle.Fill,
                 Orientation = Orientation.Horizontal,
-                SplitterDistance = 215,
-                Panel1MinSize = 140,
-                Panel2MinSize = 120
+                SplitterDistance = 200
             };
 
-            this.pnlGraficoActividades = new PanelGraficoOcupacion
+            this.pnlGraficoActividades = new PanelGraficoOcupacion { Dock = DockStyle.Fill, BackColor = Color.White };
+            this.dgvActividades = new DataGridView { Dock = DockStyle.Fill, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, MultiSelect = false };
+            this.dgvActividades.Columns.Add("colActNombre", "Actividad");
+            this.dgvActividades.Columns.Add("colActCapacidad", "Capacidad máx.");
+            this.dgvActividades.Columns.Add("colActInscriptos", "Inscriptos");
+            this.dgvActividades.Columns.Add("colActDisponibles", "Cupos disponibles");
+            this.dgvActividades.Columns.Add("colActPorc", "% Ocupación");
+            EstiloGrillaUI.Aplicar(this.dgvActividades, "colActCapacidad", "colActInscriptos", "colActDisponibles", "colActPorc");
+
+            splitOcup.Panel1.Controls.Add(this.pnlGraficoActividades);
+            splitOcup.Panel2.Controls.Add(this.dgvActividades);
+            this.tabOcupacion.Controls.Add(splitOcup);
+
+            // Pestaña 2: Asistencias y horarios
+            this.tabAsistencias = new TabPage("Asistencias y horarios");
+            SplitContainer splitAsisVert = new SplitContainer
             {
                 Dock = DockStyle.Fill,
-                BackColor = Color.White,
-                BorderStyle = BorderStyle.FixedSingle
+                Orientation = Orientation.Horizontal,
+                SplitterDistance = 210
             };
-            this.pnlGraficoActividades.Paint += new PaintEventHandler(this.pnlGraficoActividades_Paint);
 
-            this.dgvActividades = CrearGrillaBase();
-            this.dgvActividades.Columns.Add("colActNombre", "Actividad");
-            this.dgvActividades.Columns.Add("colActCapacidad", "Capacidad");
-            this.dgvActividades.Columns.Add("colActInscriptos", "Inscriptos");
-            this.dgvActividades.Columns.Add("colActCupos", "Cupos disp.");
-            this.dgvActividades.Columns.Add("colActOcupacion", "Ocupación (%)");
-            this.dgvActividades.Columns.Add("colActActivos", "Activos");
-            this.dgvActividades.Columns.Add("colActMorosos", "Morosos");
-            this.dgvActividades.Columns.Add("colActOtros", "Otros");
-            this.dgvActividades.Columns.Add("colActMorosidad", "Morosidad (%)");
-            this.dgvActividades.Columns.Add("colActDeudaRef", "Deuda ref. morosos");
-
-            this.dgvActividades.Columns["colActNombre"].FillWeight = 140;
-            for (int i = 1; i < this.dgvActividades.Columns.Count; i++)
+            SplitContainer splitAsisSup = new SplitContainer
             {
-                this.dgvActividades.Columns[i].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-                this.dgvActividades.Columns[i].FillWeight = 85;
-            }
-            this.dgvActividades.Columns["colActDeudaRef"].FillWeight = 115;
+                Dock = DockStyle.Fill,
+                Orientation = Orientation.Vertical,
+                SplitterDistance = 480
+            };
 
-            splitAct.Panel1.Padding = new Padding(6, 6, 6, 3);
-            splitAct.Panel2.Padding = new Padding(6, 3, 6, 6);
-            splitAct.Panel1.Controls.Add(this.pnlGraficoActividades);
-            splitAct.Panel2.Controls.Add(this.dgvActividades);
-            this.tabActividades.Controls.Add(splitAct);
+            GroupBox grpFranjas = new GroupBox { Text = "Asistencias por franja horaria", Dock = DockStyle.Fill };
+            this.dgvFranjas = new DataGridView { Dock = DockStyle.Fill, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, MultiSelect = false };
+            this.dgvFranjas.Columns.Add("colFranja", "Franja horaria");
+            this.dgvFranjas.Columns.Add("colFranjaTotal", "Total");
+            this.dgvFranjas.Columns.Add("colFranjaPerm", "Permitidos");
+            this.dgvFranjas.Columns.Add("colFranjaDen", "Denegados");
+            EstiloGrillaUI.Aplicar(this.dgvFranjas, "colFranjaTotal", "colFranjaPerm", "colFranjaDen");
+            grpFranjas.Controls.Add(this.dgvFranjas);
 
-            // Pestaña Detalle filtrado (visualmente diferenciada)
-            this.pnlBannerDetalle = new Panel
+            GroupBox grpDias = new GroupBox { Text = "Asistencias por día", Dock = DockStyle.Fill };
+            this.dgvPorDia = new DataGridView { Dock = DockStyle.Fill, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, MultiSelect = false };
+            this.dgvPorDia.Columns.Add("colDiaFecha", "Fecha");
+            this.dgvPorDia.Columns.Add("colDiaTotal", "Total");
+            this.dgvPorDia.Columns.Add("colDiaPerm", "Permitidos");
+            this.dgvPorDia.Columns.Add("colDiaDen", "Denegados");
+            EstiloGrillaUI.Aplicar(this.dgvPorDia, "colDiaTotal", "colDiaPerm", "colDiaDen");
+            grpDias.Controls.Add(this.dgvPorDia);
+
+            splitAsisSup.Panel1.Controls.Add(grpFranjas);
+            splitAsisSup.Panel2.Controls.Add(grpDias);
+
+            GroupBox grpDenegados = new GroupBox { Text = "Accesos denegados en el período", Dock = DockStyle.Fill };
+            this.dgvDenegados = new DataGridView { Dock = DockStyle.Fill, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, MultiSelect = false };
+            this.dgvDenegados.Columns.Add("colDenFecha", "Fecha y hora");
+            this.dgvDenegados.Columns.Add("colDenDni", "DNI ingresado");
+            this.dgvDenegados.Columns.Add("colDenSocio", "Socio");
+            this.dgvDenegados.Columns.Add("colDenMotivo", "Motivo");
+            EstiloGrillaUI.Aplicar(this.dgvDenegados, "colDenDni");
+            grpDenegados.Controls.Add(this.dgvDenegados);
+
+            splitAsisVert.Panel1.Controls.Add(splitAsisSup);
+            splitAsisVert.Panel2.Controls.Add(grpDenegados);
+            this.tabAsistencias.Controls.Add(splitAsisVert);
+
+            // Pestaña 3: Riesgo de abandono
+            this.tabRiesgo = new TabPage("Riesgo de abandono");
+            this.lblBannerRiesgo = new Label
             {
                 Dock = DockStyle.Top,
-                Height = 30,
-                BackColor = Color.FromArgb(255, 250, 235),
-                Padding = new Padding(8, 5, 8, 5)
+                Height = 28,
+                Padding = new Padding(6, 6, 6, 4),
+                ForeColor = Color.FromArgb(146, 64, 14),
+                BackColor = Color.FromArgb(255, 251, 235),
+                Text = "Socios con cuota activa sin ingresos permitidos en los últimos 15 días."
             };
+            this.dgvRiesgo = new DataGridView { Dock = DockStyle.Fill, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, MultiSelect = false };
+            this.dgvRiesgo.Columns.Add("colRiesgoDni", "DNI");
+            this.dgvRiesgo.Columns.Add("colRiesgoSocio", "Socio");
+            this.dgvRiesgo.Columns.Add("colRiesgoTel", "Teléfono");
+            this.dgvRiesgo.Columns.Add("colRiesgoUltima", "Última asistencia");
+            this.dgvRiesgo.Columns.Add("colRiesgoDias", "Días sin asistir");
+            this.dgvRiesgo.Columns.Add("colRiesgoVenc", "Vencimiento cuota");
+            EstiloGrillaUI.Aplicar(this.dgvRiesgo, "colRiesgoDni", "colRiesgoDias");
 
-            this.lblBannerDetalle = new Label
-            {
-                Dock = DockStyle.Fill,
-                ForeColor = Color.FromArgb(120, 85, 20),
-                Font = _fuenteNegrita,
-                Text = "Detalle filtrado de inscriptos"
-            };
-            this.pnlBannerDetalle.Controls.Add(this.lblBannerDetalle);
+            this.tabRiesgo.Controls.Add(this.dgvRiesgo);
+            this.tabRiesgo.Controls.Add(this.lblBannerRiesgo);
 
-            this.dgvDetalle = CrearGrillaBase();
-            this.dgvDetalle.Columns.Add("colDetActividad", "Actividad");
-            this.dgvDetalle.Columns.Add("colDetDni", "DNI");
-            this.dgvDetalle.Columns.Add("colDetCliente", "Cliente");
-            this.dgvDetalle.Columns.Add("colDetEstado", "Estado cuota");
-            this.dgvDetalle.Columns.Add("colDetVencimiento", "Vencimiento");
-            this.dgvDetalle.Columns.Add("colDetSaldo", "Saldo cta. cte.");
-            this.dgvDetalle.Columns.Add("colDetDeuda", "Deuda");
-
-            this.dgvDetalle.Columns["colDetDni"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-            this.dgvDetalle.Columns["colDetVencimiento"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            this.dgvDetalle.Columns["colDetSaldo"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-            this.dgvDetalle.Columns["colDetDeuda"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-            this.dgvDetalle.Columns["colDetCliente"].FillWeight = 140;
-
-            Panel pnlContenedorDetalle = new Panel
-            {
-                Dock = DockStyle.Fill,
-                Padding = new Padding(6)
-            };
-            pnlContenedorDetalle.Controls.Add(this.dgvDetalle);
-            pnlContenedorDetalle.Controls.Add(this.pnlBannerDetalle);
-            this.tabDetalle.Controls.Add(pnlContenedorDetalle);
-
-            this.tabContenido.TabPages.Add(this.tabActividades);
-            this.tabContenido.TabPages.Add(this.tabDetalle);
-        }
-
-        private static DataGridView CrearGrillaBase()
-        {
-            return new DataGridView
-            {
-                Dock = DockStyle.Fill,
-                ReadOnly = true,
-                AllowUserToAddRows = false,
-                AllowUserToDeleteRows = false,
-                RowHeadersVisible = false,
-                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-                MultiSelect = false,
-                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                BackgroundColor = SystemColors.Window
-            };
+            this.tabContenido.TabPages.Add(this.tabOcupacion);
+            this.tabContenido.TabPages.Add(this.tabAsistencias);
+            this.tabContenido.TabPages.Add(this.tabRiesgo);
         }
 
         private void CargarFiltrosDisponibles()
         {
             this.cmbActividad.Items.Clear();
-            this.cmbActividad.Items.Add(new OpcionActividadCombo(null, "Todas"));
+            this.cmbActividad.Items.Add(new ItemComboActividad { Id = null, Texto = "Todas las actividades" });
 
             try
             {
-                List<OpcionFiltroActividadDto> actividades = _reporteServicio.ObtenerActividadesParaFiltro();
+                List<OpcionFiltroActividadDto> actividades = _reporteServicio.ObtenerActividadesParaFiltro() ?? new List<OpcionFiltroActividadDto>();
                 foreach (OpcionFiltroActividadDto act in actividades)
                 {
-                    this.cmbActividad.Items.Add(new OpcionActividadCombo(act.ActividadId, act.Nombre));
+                    this.cmbActividad.Items.Add(new ItemComboActividad { Id = act.ActividadId, Texto = act.Nombre });
                 }
             }
             catch (Exception ex)
             {
                 Debug.WriteLine(ex.ToString());
-                MessageBox.Show(
-                    "No se pudieron cargar las actividades para el filtro.",
-                    "Reporte de ocupación y morosidad",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
             }
 
             this.cmbActividad.SelectedIndex = 0;
@@ -454,21 +436,20 @@ namespace GymFlow.InterfazUsuario
 
         private void ConsultarReporte()
         {
-            OpcionActividadCombo actSeleccionada = this.cmbActividad.SelectedItem as OpcionActividadCombo;
-            string estadoSeleccionado = this.cmbEstadoCuota.SelectedIndex > 0
-                ? this.cmbEstadoCuota.SelectedItem as string
-                : null;
-            string busqueda = string.IsNullOrWhiteSpace(this.txtBusquedaCliente.Text)
-                ? null
-                : this.txtBusquedaCliente.Text.Trim();
-
-            FiltroReporteOcupacion filtro = new FiltroReporteOcupacion
+            if (this.dtpDesde.Value.Date > this.dtpHasta.Value.Date)
             {
-                ActividadId = actSeleccionada?.ActividadId,
-                EstadoCuota = estadoSeleccionado,
-                SoloConMorosos = this.chkSoloConMorosos.Checked,
-                SoloConCuposDisponibles = this.chkSoloConCupos.Checked,
-                BusquedaCliente = busqueda
+                MessageBox.Show(this, "La fecha 'Desde' no puede ser posterior a la fecha 'Hasta'.", this.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            ItemComboActividad actSel = this.cmbActividad.SelectedItem as ItemComboActividad;
+            FiltroReporteOcupacionAsistencias filtro = new FiltroReporteOcupacionAsistencias
+            {
+                Desde = this.dtpDesde.Value.Date,
+                Hasta = this.dtpHasta.Value.Date,
+                DiasRiesgoAbandono = (int)this.nudDiasRiesgo.Value,
+                ActividadId = actSel?.Id,
+                SoloConCuposDisponibles = this.chkSoloConCupos.Checked
             };
 
             this.btnConsultar.Enabled = false;
@@ -476,36 +457,24 @@ namespace GymFlow.InterfazUsuario
 
             try
             {
-                ReporteOcupacionMorosidadDto reporte = _reporteServicio.ObtenerReporteOcupacionMorosidad(filtro);
+                ReporteOcupacionAsistenciasDto reporte = _reporteServicio.ObtenerReporteOcupacionAsistencias(filtro);
+                _ultimoReporte = reporte;
 
                 if (reporte == null)
                 {
-                    LimpiarResultados("No posee permiso para consultar reportes de gestión.");
+                    LimpiarVista();
+                    this.lblEstado.Text = "No posee permisos para consultar este reporte.";
                     return;
                 }
 
-                _ultimoReporte = reporte;
-                MostrarReporte(reporte, estadoSeleccionado, busqueda);
-            }
-            catch (InvalidOperationException ex)
-            {
-                Debug.WriteLine(ex.ToString());
-                LimpiarResultados("Error de consistencia en los datos.");
-                MessageBox.Show(
-                    "No se pudo generar el reporte por inconsistencia en los datos:\n" + ex.Message,
-                    "Reporte de ocupación y morosidad",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                RenderizarReporte(reporte);
+                this.btnExportarCsv.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.ReporteOcupacionExportar);
             }
             catch (Exception ex)
             {
                 Debug.WriteLine(ex.ToString());
-                LimpiarResultados("Error al consultar el reporte.");
-                MessageBox.Show(
-                    "Ocurrió un error al consultar el reporte de ocupación y morosidad. Intente nuevamente.",
-                    "Reporte de ocupación y morosidad",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                LimpiarVista();
+                MessageBox.Show(this, "No se pudo consultar el reporte de ocupación y asistencias.", this.Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {
@@ -514,20 +483,26 @@ namespace GymFlow.InterfazUsuario
             }
         }
 
-        private void MostrarReporte(ReporteOcupacionMorosidadDto reporte, string estadoFiltro, string busquedaFiltro)
+        private void RenderizarReporte(ReporteOcupacionAsistenciasDto reporte)
         {
-            this.lblValInscriptosTotales.Text = reporte.TotalInscripciones.ToString("N0", CulturaAr);
-            this.lblSubInscriptosTotales.Text = $"{reporte.TotalActividades} act. | Cupos disp.: {reporte.CuposDisponiblesTotales}";
-            this.lblValOcupacionGlobal.Text = FormatearPorcentaje(reporte.PorcentajeOcupacionGlobal);
-            this.lblSubOcupacionGlobal.Text = $"Capacidad total: {reporte.CapacidadTotal}";
-            this.lblValClientesUnicos.Text = reporte.ClientesUnicosInscriptos.ToString("N0", CulturaAr);
-            this.lblValMorosidadGlobal.Text = FormatearPorcentaje(reporte.PorcentajeMorosidadGlobal);
-            this.lblValActivos.Text = reporte.ClientesUnicosActivos.ToString("N0", CulturaAr);
-            this.lblValMorosos.Text = reporte.ClientesUnicosMorosos.ToString("N0", CulturaAr);
-            this.lblValOtros.Text = reporte.ClientesUnicosOtros.ToString("N0", CulturaAr);
-            this.lblValDeudaGlobal.Text = FormatearMoneda(reporte.DeudaGlobalMorososInscriptos);
-            this.lblSubDeudaGlobal.Text = "Deduplicada por cliente moroso";
+            this.lblValOcupacion.Text = reporte.PorcentajeOcupacionGlobal.HasValue
+                ? reporte.PorcentajeOcupacionGlobal.Value.ToString("N1", CulturaAr) + " %"
+                : "N/A";
+            this.lblSubOcupacion.Text = reporte.TotalActividades + " actividades";
 
+            this.lblValInscriptos.Text = reporte.TotalInscripciones + " / " + reporte.CapacidadTotal;
+            this.lblSubInscriptos.Text = reporte.CuposDisponiblesTotales + " cupos libres";
+
+            this.lblValPermitidos.Text = reporte.TotalPermitidos.ToString(CulturaAr);
+            this.lblSubPermitidos.Text = "de " + reporte.TotalAsistencias + " intentos";
+
+            this.lblValDenegados.Text = reporte.TotalDenegados.ToString(CulturaAr);
+            this.lblSubDenegados.Text = reporte.Desde.ToString("dd/MM") + " al " + reporte.Hasta.ToString("dd/MM");
+
+            this.lblValRiesgo.Text = reporte.TotalEnRiesgoAbandono.ToString(CulturaAr);
+            this.lblSubRiesgo.Text = "de " + reporte.TotalSociosActivos + " socios activos";
+
+            // 1. Ocupación
             this.dgvActividades.Rows.Clear();
             foreach (OcupacionActividadDto act in reporte.Actividades)
             {
@@ -536,221 +511,61 @@ namespace GymFlow.InterfazUsuario
                     act.CapacidadMaxima,
                     act.InscriptosTotales,
                     act.CuposDisponibles,
-                    FormatearPorcentaje(act.PorcentajeOcupacion),
-                    act.Activos,
-                    act.Morosos,
-                    act.Otros,
-                    FormatearPorcentaje(act.PorcentajeMorosidad),
-                    FormatearMoneda(act.DeudaReferencialMorosos));
+                    act.PorcentajeOcupacion.HasValue ? act.PorcentajeOcupacion.Value.ToString("N1", CulturaAr) + " %" : "N/A");
             }
+            this.pnlGraficoActividades.ActualizarDatos(reporte.Actividades);
 
-            this.dgvDetalle.Rows.Clear();
-            foreach (DetalleInscriptoActividadDto det in reporte.DetalleInscriptos)
+            // 2. Asistencias y horarios
+            this.dgvFranjas.Rows.Clear();
+            foreach (AsistenciasPorFranjaDto fr in reporte.AsistenciasPorFranja)
             {
-                int idx = this.dgvDetalle.Rows.Add(
-                    det.ActividadNombre,
-                    det.Dni,
-                    det.NombreCompleto,
-                    det.EstadoCuota,
-                    det.FechaVencimiento.HasValue ? det.FechaVencimiento.Value.ToString("dd/MM/yyyy") : "—",
-                    FormatearMoneda(det.SaldoCuentaCorriente),
-                    FormatearMoneda(det.Deuda));
-
-                if (det.EstadoCuota == EstadosCliente.Vencido)
-                {
-                    this.dgvDetalle.Rows[idx].DefaultCellStyle.ForeColor = Color.DarkRed;
-                }
+                this.dgvFranjas.Rows.Add(fr.Franja, fr.Total, fr.Permitidos, fr.Denegados);
             }
 
-            bool hayFiltroDetalle = !string.IsNullOrWhiteSpace(estadoFiltro) || !string.IsNullOrWhiteSpace(busquedaFiltro);
-            this.lblBannerDetalle.Text = hayFiltroDetalle
-                ? $"Detalle filtrado ({reporte.DetalleInscriptos.Count} registro(s)) — Los filtros de estado y búsqueda no alteran los indicadores globales."
-                : $"Detalle completo de inscriptos ({reporte.DetalleInscriptos.Count} registro(s)).";
-
-            if (reporte.Actividades.Count == 0)
+            this.dgvPorDia.Rows.Clear();
+            foreach (AsistenciasPorDiaDto dia in reporte.AsistenciasPorDia)
             {
-                this.lblEstado.Text = $"Fecha de referencia: {reporte.FechaReferencia:dd/MM/yyyy} — No se encontraron actividades para los filtros aplicados.";
-            }
-            else if (reporte.DetalleInscriptos.Count == 0 && hayFiltroDetalle)
-            {
-                this.lblEstado.Text = $"Fecha de referencia: {reporte.FechaReferencia:dd/MM/yyyy} — {reporte.Actividades.Count} actividad(es) | Sin inscriptos coincidentes en el detalle filtrado.";
-            }
-            else
-            {
-                this.lblEstado.Text = $"Fecha de referencia: {reporte.FechaReferencia:dd/MM/yyyy} — {reporte.Actividades.Count} actividad(es) | {reporte.DetalleInscriptos.Count} registro(s) en detalle.";
+                this.dgvPorDia.Rows.Add(dia.Fecha.ToString("dd/MM/yyyy", CulturaAr), dia.Total, dia.Permitidos, dia.Denegados);
             }
 
-            this.btnExportarCsv.Enabled = SesionActual.Instancia.TienePermiso(CodigosPermiso.ReporteOcupacionExportar);
-            this.pnlGraficoActividades.Invalidate();
+            this.dgvDenegados.Rows.Clear();
+            foreach (AccesoDenegadoDto den in reporte.AccesosDenegados)
+            {
+                int idx = this.dgvDenegados.Rows.Add(
+                    den.FechaHora.ToString("dd/MM/yyyy HH:mm", CulturaAr),
+                    den.DniIngresado,
+                    den.NombreSocio,
+                    den.Motivo);
+                this.dgvDenegados.Rows[idx].Cells["colDenMotivo"].Style.ForeColor = EstiloGrillaUI.ColorTextoRojo;
+            }
+
+            // 3. Riesgo de abandono
+            this.lblBannerRiesgo.Text = "Socios con cuota activa sin ingresos permitidos en los últimos " + reporte.DiasRiesgoAbandono + " días (" + reporte.SociosEnRiesgo.Count + " detectados).";
+            this.dgvRiesgo.Rows.Clear();
+            foreach (SocioRiesgoAbandonoDto socio in reporte.SociosEnRiesgo)
+            {
+                this.dgvRiesgo.Rows.Add(
+                    socio.Dni,
+                    socio.NombreCompleto,
+                    string.IsNullOrWhiteSpace(socio.Telefono) ? "—" : socio.Telefono,
+                    socio.UltimaAsistencia.HasValue ? socio.UltimaAsistencia.Value.ToString("dd/MM/yyyy HH:mm", CulturaAr) : "Sin registros",
+                    socio.DiasSinAsistir.HasValue ? socio.DiasSinAsistir.Value.ToString(CulturaAr) : "Sin registros",
+                    socio.FechaVencimientoCuota.HasValue ? socio.FechaVencimientoCuota.Value.ToString("dd/MM/yyyy", CulturaAr) : "—");
+            }
+
+            this.lblEstado.Text = "Actualizado al " + DateTime.Now.ToString("dd/MM/yyyy HH:mm", CulturaAr)
+                + " | Período de asistencias: " + reporte.Desde.ToString("dd/MM/yyyy") + " al " + reporte.Hasta.ToString("dd/MM/yyyy");
         }
 
-        private void LimpiarResultados(string mensajeEstado)
+        private void LimpiarVista()
         {
-            _ultimoReporte = null;
-            this.btnExportarCsv.Enabled = false;
-            this.lblValInscriptosTotales.Text = "—";
-            this.lblSubInscriptosTotales.Text = string.Empty;
-            this.lblValOcupacionGlobal.Text = "—";
-            this.lblSubOcupacionGlobal.Text = string.Empty;
-            this.lblValClientesUnicos.Text = "—";
-            this.lblValMorosidadGlobal.Text = "—";
-            this.lblValActivos.Text = "—";
-            this.lblValMorosos.Text = "—";
-            this.lblValOtros.Text = "—";
-            this.lblValDeudaGlobal.Text = "—";
-            this.lblSubDeudaGlobal.Text = string.Empty;
-            this.lblBannerDetalle.Text = "Detalle filtrado de inscriptos";
             this.dgvActividades.Rows.Clear();
-            this.dgvDetalle.Rows.Clear();
-            this.lblEstado.Text = mensajeEstado ?? string.Empty;
-            this.pnlGraficoActividades.Invalidate();
-        }
-
-        private void pnlGraficoActividades_Paint(object sender, PaintEventArgs e)
-        {
-            Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Color.White);
-
-            Rectangle area = this.pnlGraficoActividades.ClientRectangle;
-            if (area.Width < 120 || area.Height < 80)
-            {
-                return;
-            }
-
-            List<OcupacionActividadDto> actividades = _ultimoReporte?.Actividades;
-            if (actividades == null || actividades.Count == 0)
-            {
-                DibujarMensajeVacio(g, area, "No hay actividades para graficar con los filtros seleccionados.");
-                return;
-            }
-
-            int maxEscala = actividades.Max(a => Math.Max(a.CapacidadMaxima, a.InscriptosTotales));
-            if (maxEscala <= 0)
-            {
-                DibujarMensajeVacio(g, area, "Las actividades seleccionadas no tienen capacidad ni inscriptos registrados.");
-                return;
-            }
-
-            int margenIzq = 150;
-            int margenDer = 185;
-            int margenSup = 36;
-            int margenInf = 14;
-            int anchoUtil = Math.Max(50, area.Width - margenIzq - margenDer);
-            int altoUtil = Math.Max(30, area.Height - margenSup - margenInf);
-
-            using (Font fuenteTitulo = new Font(this.Font.FontFamily, 9F, FontStyle.Bold))
-            using (Font fuenteItem = new Font(this.Font.FontFamily, 8F, FontStyle.Regular))
-            using (Brush pincelFondoCap = new SolidBrush(Color.FromArgb(236, 240, 244)))
-            using (Pen lapizCap = new Pen(Color.FromArgb(140, 150, 165), 1.5f) { DashStyle = DashStyle.Dash })
-            using (Brush pincelActivos = new SolidBrush(Color.FromArgb(46, 152, 98)))
-            using (Brush pincelMorosos = new SolidBrush(Color.FromArgb(205, 68, 68)))
-            using (Brush pincelOtros = new SolidBrush(Color.FromArgb(215, 165, 55)))
-            using (Brush pincelTexto = new SolidBrush(Color.FromArgb(55, 55, 55)))
-            using (StringFormat formatoIzq = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
-            using (StringFormat formatoVal = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center })
-            {
-                g.DrawString("Ocupación y composición por actividad", fuenteTitulo, pincelTexto, 12, 8);
-
-                // Leyenda
-                int leyendaX = Math.Max(290, area.Width - 320);
-                g.FillRectangle(pincelActivos, leyendaX, 11, 11, 10);
-                g.DrawString("Activos", fuenteItem, pincelTexto, leyendaX + 14, 9);
-                g.FillRectangle(pincelMorosos, leyendaX + 70, 11, 11, 10);
-                g.DrawString("Morosos", fuenteItem, pincelTexto, leyendaX + 84, 9);
-                g.FillRectangle(pincelOtros, leyendaX + 148, 11, 11, 10);
-                g.DrawString("Otros", fuenteItem, pincelTexto, leyendaX + 162, 9);
-                g.DrawLine(lapizCap, leyendaX + 214, 16, leyendaX + 230, 16);
-                g.DrawString("Capacidad", fuenteItem, pincelTexto, leyendaX + 234, 9);
-
-                float altoFila = Math.Min(32f, altoUtil / (float)actividades.Count);
-                float altoBarra = Math.Max(2f, Math.Min(22f, altoFila * 0.65f));
-
-                for (int i = 0; i < actividades.Count; i++)
-                {
-                    OcupacionActividadDto act = actividades[i];
-                    float y = margenSup + i * altoFila + (altoFila - altoBarra) / 2f;
-
-                    g.DrawString(act.Nombre, fuenteItem, pincelTexto, new RectangleF(8, y - 2, margenIzq - 16, altoBarra + 4), formatoIzq);
-
-                    float anchoCap = act.CapacidadMaxima > 0 ? (act.CapacidadMaxima / (float)maxEscala) * anchoUtil : 0f;
-                    if (anchoCap > 0f)
-                    {
-                        g.FillRectangle(pincelFondoCap, margenIzq, y, anchoCap, altoBarra);
-                    }
-
-                    float xCursor = margenIzq;
-                    float anchoActivos = (act.Activos / (float)maxEscala) * anchoUtil;
-                    float anchoMorosos = (act.Morosos / (float)maxEscala) * anchoUtil;
-                    float anchoOtros = (act.Otros / (float)maxEscala) * anchoUtil;
-
-                    if (anchoActivos > 0f)
-                    {
-                        g.FillRectangle(pincelActivos, xCursor, y, anchoActivos, altoBarra);
-                        xCursor += anchoActivos;
-                    }
-                    if (anchoMorosos > 0f)
-                    {
-                        g.FillRectangle(pincelMorosos, xCursor, y, anchoMorosos, altoBarra);
-                        xCursor += anchoMorosos;
-                    }
-                    if (anchoOtros > 0f)
-                    {
-                        g.FillRectangle(pincelOtros, xCursor, y, anchoOtros, altoBarra);
-                        xCursor += anchoOtros;
-                    }
-
-                    if (anchoCap > 0f)
-                    {
-                        float xCap = margenIzq + anchoCap;
-                        g.DrawLine(lapizCap, xCap, y - 2, xCap, y + altoBarra + 2);
-                    }
-
-                    float xFin = Math.Max(xCursor, margenIzq + anchoCap);
-                    string textoResumen = $"{act.InscriptosTotales}/{act.CapacidadMaxima} ({FormatearPorcentaje(act.PorcentajeOcupacion)})";
-                    g.DrawString(textoResumen, fuenteItem, pincelTexto, new RectangleF(xFin + 8, y - 2, margenDer - 12, altoBarra + 4), formatoVal);
-                }
-            }
-        }
-
-        private void DibujarMensajeVacio(Graphics g, Rectangle area, string mensaje)
-        {
-            using (Font fuente = new Font(this.Font.FontFamily, 9.5F, FontStyle.Italic))
-            using (Brush pincel = new SolidBrush(Color.Gray))
-            using (StringFormat formato = new StringFormat
-            {
-                Alignment = StringAlignment.Center,
-                LineAlignment = StringAlignment.Center
-            })
-            {
-                g.DrawString(mensaje, fuente, pincel, area, formato);
-            }
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            base.Dispose(disposing);
-
-            if (disposing)
-            {
-                _fuenteKpiTitulo?.Dispose();
-                _fuenteKpiValor?.Dispose();
-                _fuenteKpiSubtitulo?.Dispose();
-                _fuenteNegrita?.Dispose();
-                cmsExportarCsv?.Dispose();
-            }
-        }
-
-        private static string FormatearMoneda(decimal valor)
-        {
-            return valor.ToString("C2", CulturaAr);
-        }
-
-        private static string FormatearPorcentaje(decimal? valor)
-        {
-            return valor.HasValue
-                ? valor.Value.ToString("N2", CulturaAr) + " %"
-                : "N/A";
+            this.dgvFranjas.Rows.Clear();
+            this.dgvPorDia.Rows.Clear();
+            this.dgvDenegados.Rows.Clear();
+            this.dgvRiesgo.Rows.Clear();
+            this.pnlGraficoActividades.ActualizarDatos(new List<OcupacionActividadDto>());
+            this.btnExportarCsv.Enabled = false;
         }
 
         private void btnConsultar_Click(object sender, EventArgs e)
@@ -760,15 +575,14 @@ namespace GymFlow.InterfazUsuario
 
         private void btnLimpiar_Click(object sender, EventArgs e)
         {
+            this.dtpDesde.Value = DateTime.Today.AddDays(-30);
+            this.dtpHasta.Value = DateTime.Today;
             if (this.cmbActividad.Items.Count > 0)
             {
                 this.cmbActividad.SelectedIndex = 0;
             }
-            this.chkSoloConMorosos.Checked = false;
             this.chkSoloConCupos.Checked = false;
-            this.cmbEstadoCuota.SelectedIndex = 0;
-            this.txtBusquedaCliente.Text = string.Empty;
-
+            this.nudDiasRiesgo.Value = 15;
             ConsultarReporte();
         }
 
@@ -776,141 +590,121 @@ namespace GymFlow.InterfazUsuario
         {
             if (_ultimoReporte == null)
             {
-                MessageBox.Show(
-                    "No hay un reporte cargado para exportar.",
-                    "Exportar CSV",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
                 return;
             }
 
             this.cmsExportarCsv.Show(this.btnExportarCsv, new Point(0, this.btnExportarCsv.Height));
         }
 
-        private void mnuExportarActividades_Click(object sender, EventArgs e)
+        private void ExportarCsvSeccion(string sufijo, Func<ReporteOcupacionAsistenciasDto, string> generador)
         {
             if (_ultimoReporte == null)
             {
                 return;
             }
 
-            string nombreSugerido = $"reporte_ocupacion_actividades_{_ultimoReporte.FechaReferencia:yyyyMMdd}.csv";
-            ExportarCsvConDialogo(
-                "Exportar indicadores por actividad",
-                nombreSugerido,
-                ExportadorCsv.ExportarIndicadoresPorActividad);
-        }
-
-        private void mnuExportarDetalle_Click(object sender, EventArgs e)
-        {
-            if (_ultimoReporte == null)
+            using (SaveFileDialog dlg = new SaveFileDialog())
             {
-                return;
-            }
+                dlg.Title = "Exportar reporte a CSV";
+                dlg.Filter = "Archivo CSV (*.csv)|*.csv";
+                dlg.DefaultExt = "csv";
+                dlg.FileName = sufijo + "_" + DateTime.Today.ToString("yyyyMMdd") + ".csv";
 
-            string nombreSugerido = $"reporte_ocupacion_detalle_inscriptos_{_ultimoReporte.FechaReferencia:yyyyMMdd}.csv";
-            ExportarCsvConDialogo(
-                "Exportar detalle de inscriptos",
-                nombreSugerido,
-                ExportadorCsv.ExportarDetalleInscriptos);
-        }
-
-        private void ExportarCsvConDialogo(
-            string tituloDialogo,
-            string nombreSugerido,
-            Func<ReporteOcupacionMorosidadDto, string> generadorCsv)
-        {
-            if (_ultimoReporte == null)
-            {
-                MessageBox.Show(
-                    "No hay un reporte cargado para exportar.",
-                    "Exportar CSV",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-                return;
-            }
-
-            using (SaveFileDialog dialogo = new SaveFileDialog
-            {
-                Title = tituloDialogo,
-                Filter = "Archivos CSV (*.csv)|*.csv|Todos los archivos (*.*)|*.*",
-                DefaultExt = "csv",
-                AddExtension = true,
-                OverwritePrompt = true,
-                RestoreDirectory = true,
-                FileName = nombreSugerido
-            })
-            {
-                if (dialogo.ShowDialog(this) != DialogResult.OK || string.IsNullOrWhiteSpace(dialogo.FileName))
+                if (dlg.ShowDialog(this) != DialogResult.OK)
                 {
                     return;
                 }
 
                 try
                 {
-                    string contenido = generadorCsv(_ultimoReporte);
-                    ExportadorCsv.GuardarArchivo(dialogo.FileName, contenido);
-
-                    this.lblEstado.Text = "CSV exportado correctamente: " + dialogo.FileName;
-                    MessageBox.Show(
-                        "Archivo CSV exportado correctamente:\n" + dialogo.FileName,
-                        "Exportar CSV",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information);
-                }
-                catch (UnauthorizedAccessException ex)
-                {
-                    Debug.WriteLine(ex.ToString());
-                    MessageBox.Show(
-                        "No se tiene permiso para escribir en la ubicación seleccionada:\n" + ex.Message,
-                        "Error al exportar CSV",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Error);
-                }
-                catch (IOException ex)
-                {
-                    Debug.WriteLine(ex.ToString());
-                    MessageBox.Show(
-                        "No se pudo guardar el archivo CSV. Verifique que no esté abierto en otra aplicación:\n" + ex.Message,
-                        "Error al exportar CSV",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Error);
+                    string contenido = generador(_ultimoReporte);
+                    ExportadorCsv.GuardarArchivo(dlg.FileName, contenido);
+                    MessageBox.Show(this, "Archivo CSV exportado correctamente en:\n" + dlg.FileName, this.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception ex)
                 {
                     Debug.WriteLine(ex.ToString());
-                    MessageBox.Show(
-                        "Ocurrió un error inesperado al exportar el archivo CSV. Intente nuevamente.",
-                        "Error al exportar CSV",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Error);
+                    MessageBox.Show(this, "No se pudo exportar el archivo CSV.", this.Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }
 
-        private sealed class OpcionActividadCombo
+        protected override void Dispose(bool disposing)
         {
-            public int? ActividadId { get; }
-            public string Texto { get; }
-
-            public OpcionActividadCombo(int? actividadId, string texto)
+            if (disposing)
             {
-                ActividadId = actividadId;
-                Texto = texto;
+                _fuenteKpiTitulo?.Dispose();
+                _fuenteKpiValor?.Dispose();
+                _fuenteKpiSubtitulo?.Dispose();
+                _fuenteNegrita?.Dispose();
             }
+            base.Dispose(disposing);
+        }
 
-            public override string ToString()
-            {
-                return Texto;
-            }
+        private sealed class ItemComboActividad
+        {
+            public int? Id { get; set; }
+            public string Texto { get; set; }
+            public override string ToString() => Texto;
         }
 
         private sealed class PanelGraficoOcupacion : Panel
         {
+            private List<OcupacionActividadDto> _datos = new List<OcupacionActividadDto>();
+
             public PanelGraficoOcupacion()
             {
                 this.DoubleBuffered = true;
-                this.ResizeRedraw = true;
+            }
+
+            public void ActualizarDatos(List<OcupacionActividadDto> datos)
+            {
+                _datos = datos ?? new List<OcupacionActividadDto>();
+                this.Invalidate();
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                base.OnPaint(e);
+                Graphics g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+
+                if (_datos.Count == 0)
+                {
+                    using (Brush b = new SolidBrush(Color.Gray))
+                    {
+                        g.DrawString("Sin actividades para graficar.", this.Font, b, 20, 20);
+                    }
+                    return;
+                }
+
+                int margenIzq = 170;
+                int margenDer = 75;
+                int margenSup = 16;
+                int anchoDisp = Math.Max(60, this.ClientSize.Width - margenIzq - margenDer);
+                int alturaFila = Math.Max(22, Math.Min(32, (this.ClientSize.Height - margenSup - 10) / Math.Max(1, _datos.Count)));
+
+                using (Brush brushFondo = new SolidBrush(Color.FromArgb(235, 240, 246)))
+                using (Brush brushBarra = new SolidBrush(Color.FromArgb(37, 99, 235)))
+                using (Brush brushTexto = new SolidBrush(Color.FromArgb(30, 41, 59)))
+                {
+                    for (int i = 0; i < _datos.Count; i++)
+                    {
+                        OcupacionActividadDto item = _datos[i];
+                        int y = margenSup + i * alturaFila;
+                        int altoBarra = Math.Max(12, alturaFila - 8);
+                        decimal porc = item.PorcentajeOcupacion ?? 0m;
+                        int anchoBarra = (int)Math.Round(anchoDisp * Math.Min(100m, Math.Max(0m, porc)) / 100m);
+
+                        g.DrawString(item.Nombre, this.Font, brushTexto, new RectangleF(10, y, margenIzq - 16, altoBarra + 4));
+                        g.FillRectangle(brushFondo, margenIzq, y, anchoDisp, altoBarra);
+                        if (anchoBarra > 0)
+                        {
+                            g.FillRectangle(brushBarra, margenIzq, y, anchoBarra, altoBarra);
+                        }
+                        g.DrawString(porc.ToString("N0", CulturaAr) + "%", this.Font, brushTexto, margenIzq + anchoDisp + 8, y);
+                    }
+                }
             }
         }
     }

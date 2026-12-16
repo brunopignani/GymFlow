@@ -85,7 +85,7 @@ namespace GymFlow.InterfazUsuario
 
             this.menuReportes = new ToolStripMenuItem("Reportes");
             this.menuReportes.DropDownItems.Add(CrearItem(
-                "Ocupación y morosidad",
+                "Ocupación y asistencias",
                 new EventHandler(this.itemReporteOcupacion_Click),
                 CodigosPermiso.ReporteOcupacionVer,
                 CodigosPermiso.ReporteOcupacionExportar));

@@ -41,6 +41,7 @@ namespace GymFlow.InterfazUsuario
             servicios.AddScoped<IGrupoRepositorio, GrupoRepositorio>();
             servicios.AddScoped<IAccionRepositorio, AccionRepositorio>();
             servicios.AddScoped<IAuditoriaRepositorio, AuditoriaRepositorio>();
+            servicios.AddScoped<IAsistenciaRepositorio, AsistenciaRepositorio>();
             servicios.AddScoped<IReporteRepositorio, ReporteRepositorio>();
             servicios.AddScoped<IRespaldoRepositorio>(_ => new RespaldoRepositorio(ConfiguracionBD.CadenaConexion));
             servicios.AddScoped<ITransaccionBD, TransaccionBD>();

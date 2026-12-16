@@ -228,6 +228,199 @@ namespace GymFlow.Aplicacion
             return sb.ToString();
         }
 
+        public static string ExportarOcupacionActividades(ReporteOcupacionAsistenciasDto reporte)
+        {
+            if (reporte == null)
+            {
+                throw new ArgumentNullException(nameof(reporte));
+            }
+
+            StringBuilder sb = new StringBuilder();
+            EscribirFila(sb, new[]
+            {
+                "Actividad",
+                "Capacidad máxima",
+                "Inscriptos",
+                "Cupos disponibles",
+                "% Ocupación"
+            });
+
+            foreach (OcupacionActividadDto act in reporte.Actividades ?? new List<OcupacionActividadDto>())
+            {
+                if (act == null) continue;
+                EscribirFila(sb, new[]
+                {
+                    FormatearCampoTexto(act.Nombre),
+                    FormatearEntero(act.CapacidadMaxima),
+                    FormatearEntero(act.InscriptosTotales),
+                    FormatearEntero(act.CuposDisponibles),
+                    FormatearPorcentaje(act.PorcentajeOcupacion)
+                });
+            }
+
+            return sb.ToString();
+        }
+
+        public static string ExportarAsistenciasYDenegados(ReporteOcupacionAsistenciasDto reporte)
+        {
+            if (reporte == null)
+            {
+                throw new ArgumentNullException(nameof(reporte));
+            }
+
+            StringBuilder sb = new StringBuilder();
+            EscribirFila(sb, new[] { "Sección", "Referencia", "Total / DNI", "Permitidos / Socio", "Denegados / Motivo" });
+
+            foreach (AsistenciasPorFranjaDto franja in reporte.AsistenciasPorFranja ?? new List<AsistenciasPorFranjaDto>())
+            {
+                EscribirFila(sb, new[]
+                {
+                    "Franja horaria",
+                    FormatearCampoTexto(franja.Franja),
+                    FormatearEntero(franja.Total),
+                    FormatearEntero(franja.Permitidos),
+                    FormatearEntero(franja.Denegados)
+                });
+            }
+
+            foreach (AsistenciasPorDiaDto dia in reporte.AsistenciasPorDia ?? new List<AsistenciasPorDiaDto>())
+            {
+                EscribirFila(sb, new[]
+                {
+                    "Por día",
+                    FormatearFecha(dia.Fecha),
+                    FormatearEntero(dia.Total),
+                    FormatearEntero(dia.Permitidos),
+                    FormatearEntero(dia.Denegados)
+                });
+            }
+
+            foreach (AccesoDenegadoDto den in reporte.AccesosDenegados ?? new List<AccesoDenegadoDto>())
+            {
+                EscribirFila(sb, new[]
+                {
+                    "Acceso denegado",
+                    den.FechaHora.ToString("dd/MM/yyyy HH:mm", CulturaAr),
+                    FormatearEntero(den.DniIngresado),
+                    FormatearCampoTexto(den.NombreSocio),
+                    FormatearCampoTexto(den.Motivo)
+                });
+            }
+
+            return sb.ToString();
+        }
+
+        public static string ExportarSociosRiesgoAbandono(ReporteOcupacionAsistenciasDto reporte)
+        {
+            if (reporte == null)
+            {
+                throw new ArgumentNullException(nameof(reporte));
+            }
+
+            StringBuilder sb = new StringBuilder();
+            EscribirFila(sb, new[]
+            {
+                "DNI",
+                "Socio",
+                "Teléfono",
+                "Última asistencia",
+                "Días sin asistir",
+                "Vencimiento cuota"
+            });
+
+            foreach (SocioRiesgoAbandonoDto socio in reporte.SociosEnRiesgo ?? new List<SocioRiesgoAbandonoDto>())
+            {
+                if (socio == null) continue;
+                EscribirFila(sb, new[]
+                {
+                    FormatearEntero(socio.Dni),
+                    FormatearCampoTexto(socio.NombreCompleto),
+                    FormatearCampoTexto(socio.Telefono),
+                    socio.UltimaAsistencia.HasValue ? socio.UltimaAsistencia.Value.ToString("dd/MM/yyyy HH:mm", CulturaAr) : "Sin registros",
+                    socio.DiasSinAsistir.HasValue ? FormatearEntero(socio.DiasSinAsistir.Value) : "Sin registros",
+                    FormatearFecha(socio.FechaVencimientoCuota)
+                });
+            }
+
+            return sb.ToString();
+        }
+
+        public static string ExportarMorosidadGlobal(ReporteMorosidadYVencimientosDto reporte)
+        {
+            if (reporte == null)
+            {
+                throw new ArgumentNullException(nameof(reporte));
+            }
+
+            StringBuilder sb = new StringBuilder();
+            EscribirFila(sb, new[]
+            {
+                "DNI",
+                "Socio",
+                "Teléfono",
+                "Estado cuota",
+                "Vencimiento",
+                "Días atraso",
+                "Tramo",
+                "Saldo adeudado",
+                "Inscripciones activas"
+            });
+
+            foreach (MorosoDetalleDto m in reporte.Morosos ?? new List<MorosoDetalleDto>())
+            {
+                if (m == null) continue;
+                EscribirFila(sb, new[]
+                {
+                    FormatearEntero(m.Dni),
+                    FormatearCampoTexto(m.NombreCompleto),
+                    FormatearCampoTexto(m.Telefono),
+                    FormatearCampoTexto(m.EstadoCuota),
+                    FormatearFecha(m.FechaVencimiento),
+                    FormatearEntero(m.DiasAtraso),
+                    FormatearCampoTexto(m.Tramo),
+                    FormatearDecimal(m.SaldoAdeudado),
+                    m.TieneInscripciones ? "Sí" : "No"
+                });
+            }
+
+            return sb.ToString();
+        }
+
+        public static string ExportarProximosVencimientos(ReporteMorosidadYVencimientosDto reporte)
+        {
+            if (reporte == null)
+            {
+                throw new ArgumentNullException(nameof(reporte));
+            }
+
+            StringBuilder sb = new StringBuilder();
+            EscribirFila(sb, new[]
+            {
+                "DNI",
+                "Socio",
+                "Teléfono",
+                "Fecha vencimiento",
+                "Días restantes",
+                "Saldo actual"
+            });
+
+            foreach (ProximoVencimientoDto p in reporte.ProximosVencimientos ?? new List<ProximoVencimientoDto>())
+            {
+                if (p == null) continue;
+                EscribirFila(sb, new[]
+                {
+                    FormatearEntero(p.Dni),
+                    FormatearCampoTexto(p.NombreCompleto),
+                    FormatearCampoTexto(p.Telefono),
+                    FormatearFecha(p.FechaVencimiento),
+                    FormatearEntero(p.DiasRestantes),
+                    FormatearDecimal(p.SaldoActual)
+                });
+            }
+
+            return sb.ToString();
+        }
+
         public static string FormatearCampoTexto(string valor)
         {
             if (string.IsNullOrEmpty(valor))

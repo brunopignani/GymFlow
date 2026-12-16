@@ -55,4 +55,30 @@ namespace GymFlow.Abstracciones
         public int EmpleadoId { get; set; }
         public string NombreCompleto { get; set; }
     }
+
+    public class AsistenciaConsulta
+    {
+        public DateTime FechaHora { get; set; }
+        public int DniIngresado { get; set; }
+        public int? ClienteId { get; set; }
+        public string NombreCliente { get; set; }
+        public string ApellidoCliente { get; set; }
+        public string Resultado { get; set; }
+        public string Motivo { get; set; }
+    }
+
+    public class UltimaAsistenciaClienteConsulta
+    {
+        public int ClienteId { get; set; }
+        public DateTime UltimaFechaHora { get; set; }
+    }
+
+    public class ClienteReporteConsulta
+    {
+        public int ClienteId { get; set; }
+        public int Dni { get; set; }
+        public string Nombre { get; set; }
+        public string Apellido { get; set; }
+        public string Telefono { get; set; }
+    }
 }

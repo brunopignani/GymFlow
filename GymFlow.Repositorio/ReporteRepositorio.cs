@@ -153,6 +153,71 @@ namespace GymFlow.Repositorio
                 .ToList();
         }
 
+        public List<AsistenciaConsulta> ObtenerAsistencias(DateTime desde, DateTime hasta)
+        {
+            DateTime inicio = desde.Date;
+            DateTime finExclusivo = hasta.Date.AddDays(1);
+
+            return _contexto.Asistencias
+                .AsNoTracking()
+                .Where(a => a.FechaHora >= inicio && a.FechaHora < finExclusivo)
+                .OrderByDescending(a => a.FechaHora)
+                .Select(a => new AsistenciaConsulta
+                {
+                    FechaHora = a.FechaHora,
+                    DniIngresado = a.DniIngresado,
+                    ClienteId = a.ClienteId,
+                    NombreCliente = a.Cliente != null ? a.Cliente.Nombre : null,
+                    ApellidoCliente = a.Cliente != null ? a.Cliente.Apellido : null,
+                    Resultado = a.Resultado,
+                    Motivo = a.Motivo
+                })
+                .ToList();
+        }
+
+        public List<UltimaAsistenciaClienteConsulta> ObtenerUltimaAsistenciaPorClientes(IEnumerable<int> clienteIds)
+        {
+            List<int> ids = clienteIds == null
+                ? new List<int>()
+                : clienteIds.Distinct().ToList();
+
+            if (ids.Count == 0)
+            {
+                return new List<UltimaAsistenciaClienteConsulta>();
+            }
+
+            return _contexto.Asistencias
+                .AsNoTracking()
+                .Where(a => a.ClienteId.HasValue
+                    && ids.Contains(a.ClienteId.Value)
+                    && a.Resultado == ResultadosAsistencia.Permitido)
+                .GroupBy(a => a.ClienteId.Value)
+                .Select(g => new UltimaAsistenciaClienteConsulta
+                {
+                    ClienteId = g.Key,
+                    UltimaFechaHora = g.Max(x => x.FechaHora)
+                })
+                .ToList();
+        }
+
+        public List<ClienteReporteConsulta> ObtenerTodosLosClientes()
+        {
+            return _contexto.Clientes
+                .AsNoTracking()
+                .OrderBy(c => c.Apellido)
+                .ThenBy(c => c.Nombre)
+                .ThenBy(c => c.Dni)
+                .Select(c => new ClienteReporteConsulta
+                {
+                    ClienteId = c.Id,
+                    Dni = c.Dni,
+                    Nombre = c.Nombre,
+                    Apellido = c.Apellido,
+                    Telefono = c.Telefono
+                })
+                .ToList();
+        }
+
         private static string FormatearNombreCompleto(string apellido, string nombre)
         {
             string ape = (apellido ?? string.Empty).Trim();

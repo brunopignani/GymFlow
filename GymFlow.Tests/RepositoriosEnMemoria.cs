@@ -26,6 +26,7 @@ namespace GymFlow.Tests
         public List<Formulario> Formularios = new List<Formulario>();
         public List<AuditoriaSesion> AuditoriasSesion = new List<AuditoriaSesion>();
         public List<AuditoriaCliente> AuditoriasCliente = new List<AuditoriaCliente>();
+        public List<Asistencia> Asistencias = new List<Asistencia>();
 
         public int TransaccionesIniciadas;
         public int Confirmadas;
@@ -1369,6 +1370,74 @@ namespace GymFlow.Tests
                 .ToList();
         }
 
+        public List<AsistenciaConsulta> ObtenerAsistencias(DateTime desde, DateTime hasta)
+        {
+            DateTime inicio = desde.Date;
+            DateTime finExclusivo = hasta.Date.AddDays(1);
+
+            return _datos.Asistencias
+                .Where(a => a.FechaHora >= inicio && a.FechaHora < finExclusivo)
+                .OrderByDescending(a => a.FechaHora)
+                .Select(a =>
+                {
+                    Cliente cli = a.ClienteId.HasValue
+                        ? _datos.Clientes.FirstOrDefault(c => c.Id == a.ClienteId.Value)
+                        : null;
+                    return new AsistenciaConsulta
+                    {
+                        FechaHora = a.FechaHora,
+                        DniIngresado = a.DniIngresado,
+                        ClienteId = a.ClienteId,
+                        NombreCliente = cli?.Nombre,
+                        ApellidoCliente = cli?.Apellido,
+                        Resultado = a.Resultado,
+                        Motivo = a.Motivo
+                    };
+                })
+                .ToList();
+        }
+
+        public List<UltimaAsistenciaClienteConsulta> ObtenerUltimaAsistenciaPorClientes(IEnumerable<int> clienteIds)
+        {
+            List<int> ids = clienteIds == null
+                ? new List<int>()
+                : clienteIds.Distinct().ToList();
+
+            if (ids.Count == 0)
+            {
+                return new List<UltimaAsistenciaClienteConsulta>();
+            }
+
+            return _datos.Asistencias
+                .Where(a => a.ClienteId.HasValue
+                    && ids.Contains(a.ClienteId.Value)
+                    && string.Equals(a.Resultado, ResultadosAsistencia.Permitido, StringComparison.OrdinalIgnoreCase))
+                .GroupBy(a => a.ClienteId.Value)
+                .Select(g => new UltimaAsistenciaClienteConsulta
+                {
+                    ClienteId = g.Key,
+                    UltimaFechaHora = g.Max(x => x.FechaHora)
+                })
+                .ToList();
+        }
+
+        public List<ClienteReporteConsulta> ObtenerTodosLosClientes()
+        {
+            return _datos.Clientes
+                .OrderBy(c => c.Apellido)
+                .ThenBy(c => c.Nombre)
+                .ThenBy(c => c.Dni)
+                .Select(c => new ClienteReporteConsulta
+                {
+                    ClienteId = c.Id,
+                    Dni = c.Dni,
+                    Nombre = c.Nombre,
+                    Apellido = c.Apellido,
+                    Telefono = c.Telefono
+                })
+                .ToList();
+        }
+
         private static string FormatearNombreCompleto(string apellido, string nombre)
         {
             string ape = (apellido ?? string.Empty).Trim();
@@ -1380,6 +1449,33 @@ namespace GymFlow.Tests
             }
 
             return ape.Length > 0 ? ape : nom;
+        }
+    }
+
+    public class AsistenciaRepositorioEnMemoria : IAsistenciaRepositorio
+    {
+        private readonly DatosEnMemoria _datos;
+
+        public AsistenciaRepositorioEnMemoria(DatosEnMemoria datos)
+        {
+            _datos = datos;
+        }
+
+        public bool Add(Asistencia asistencia)
+        {
+            asistencia.Id = _datos.Asistencias.Count == 0 ? 1 : _datos.Asistencias.Max(a => a.Id) + 1;
+            _datos.Asistencias.Add(asistencia);
+            return true;
+        }
+
+        public List<Asistencia> GetByRango(DateTime desde, DateTime hasta)
+        {
+            DateTime inicio = desde.Date;
+            DateTime finExclusivo = hasta.Date.AddDays(1);
+            return _datos.Asistencias
+                .Where(a => a.FechaHora >= inicio && a.FechaHora < finExclusivo)
+                .OrderByDescending(a => a.FechaHora)
+                .ToList();
         }
     }
 }

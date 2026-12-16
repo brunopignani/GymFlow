@@ -54,8 +54,8 @@ namespace GymFlow.Aplicacion
                 "Reportes",
                 new[]
                 {
-                    ("Reporte de ocupación y morosidad", CodigosPermiso.ReporteOcupacionVer, "Consultar reporte de ocupación y morosidad"),
-                    ("Reporte de ocupación y morosidad", CodigosPermiso.ReporteOcupacionExportar, "Exportar reporte de ocupación y morosidad"),
+                    ("Reporte de ocupación y asistencias", CodigosPermiso.ReporteOcupacionVer, "Consultar reporte de ocupación y asistencias"),
+                    ("Reporte de ocupación y asistencias", CodigosPermiso.ReporteOcupacionExportar, "Exportar reporte de ocupación y asistencias"),
                     ("Reporte financiero", CodigosPermiso.ReporteFinancieroVer, "Consultar reporte financiero"),
                     ("Reporte financiero", CodigosPermiso.ReporteFinancieroExportar, "Exportar reporte financiero")
                 }
