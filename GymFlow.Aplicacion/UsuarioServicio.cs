@@ -148,9 +148,9 @@ namespace GymFlow.Aplicacion
 
             Empleado empleado = new Empleado();
             empleado.Dni = dni;
-            empleado.Nombre = nombre.Trim();
-            empleado.Apellido = apellido.Trim();
-            empleado.Telefono = telefono.Trim();
+            empleado.Nombre = ValidacionesDatos.NormalizarTexto(nombre);
+            empleado.Apellido = ValidacionesDatos.NormalizarTexto(apellido);
+            empleado.Telefono = ValidacionesDatos.NormalizarTexto(telefono);
             empleado.Usuario = usuario;
 
             return _empleadoRepositorio.AddEmpleado(empleado);
@@ -251,9 +251,9 @@ namespace GymFlow.Aplicacion
             }
 
             empleado.Dni = dni;
-            empleado.Nombre = nombre.Trim();
-            empleado.Apellido = apellido.Trim();
-            empleado.Telefono = telefono.Trim();
+            empleado.Nombre = ValidacionesDatos.NormalizarTexto(nombre);
+            empleado.Apellido = ValidacionesDatos.NormalizarTexto(apellido);
+            empleado.Telefono = ValidacionesDatos.NormalizarTexto(telefono);
             empleado.Usuario.Nombre = nombreUsuario.Trim();
 
             if (!string.IsNullOrEmpty(claveNueva))

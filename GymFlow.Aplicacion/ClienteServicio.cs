@@ -186,6 +186,10 @@ namespace GymFlow.Aplicacion
                 return false;
             }
 
+            cliente.Nombre = ValidacionesDatos.NormalizarTexto(cliente.Nombre);
+            cliente.Apellido = ValidacionesDatos.NormalizarTexto(cliente.Apellido);
+            cliente.Telefono = ValidacionesDatos.NormalizarTexto(cliente.Telefono);
+
             if (_personaRepositorio.ExisteDni(cliente.Dni))
             {
                 return false;
@@ -253,6 +257,10 @@ namespace GymFlow.Aplicacion
             {
                 return false;
             }
+
+            cliente.Nombre = ValidacionesDatos.NormalizarTexto(cliente.Nombre);
+            cliente.Apellido = ValidacionesDatos.NormalizarTexto(cliente.Apellido);
+            cliente.Telefono = ValidacionesDatos.NormalizarTexto(cliente.Telefono);
 
             if (_personaRepositorio.ExisteDni(cliente.Dni, cliente.Id))
             {

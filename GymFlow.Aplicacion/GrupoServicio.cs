@@ -75,14 +75,15 @@ namespace GymFlow.Aplicacion
                 return false;
             }
 
-            if (_grupoRepositorio.GetGrupoByNombre(nombre.Trim()) != null)
+            string nombreNormalizado = ValidacionesDatos.NormalizarTexto(nombre);
+            if (_grupoRepositorio.GetGrupoByNombre(nombreNormalizado) != null)
             {
                 return false;
             }
 
             Grupo grupo = new Grupo();
-            grupo.Nombre = nombre.Trim();
-            grupo.Descripcion = (descripcion ?? string.Empty).Trim();
+            grupo.Nombre = nombreNormalizado;
+            grupo.Descripcion = ValidacionesDatos.NormalizarTexto(descripcion);
             grupo.Estado = EstadosGrupo.Activo;
 
             return _grupoRepositorio.AddGrupo(grupo);
@@ -102,15 +103,16 @@ namespace GymFlow.Aplicacion
                 return false;
             }
 
-            Grupo conMismoNombre = _grupoRepositorio.GetGrupoByNombre(nombre.Trim());
+            string nombreNormalizado = ValidacionesDatos.NormalizarTexto(nombre);
+            Grupo conMismoNombre = _grupoRepositorio.GetGrupoByNombre(nombreNormalizado);
 
             if (conMismoNombre != null && conMismoNombre.Id != id)
             {
                 return false;
             }
 
-            grupo.Nombre = nombre.Trim();
-            grupo.Descripcion = (descripcion ?? string.Empty).Trim();
+            grupo.Nombre = nombreNormalizado;
+            grupo.Descripcion = ValidacionesDatos.NormalizarTexto(descripcion);
 
             return _grupoRepositorio.UpdateGrupo(grupo);
         }

@@ -108,16 +108,40 @@ namespace GymFlow.InterfazUsuario
 
             this.lblEstado = new Label
             {
-                Location = new Point(12, 660),
-                Size = new Size(1040, 20),
-                Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+                Dock = DockStyle.Bottom,
+                Height = 24,
+                Padding = new Padding(12, 4, 12, 4),
                 ForeColor = Color.DimGray,
+                TextAlign = ContentAlignment.MiddleLeft,
                 Text = string.Empty
             };
 
-            this.Controls.Add(this.grpFiltros);
-            this.Controls.Add(this.grpGlobales);
-            this.Controls.Add(this.tabContenido);
+            Panel pnlSuperior = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 192,
+                Padding = new Padding(12, 10, 12, 6)
+            };
+
+            this.grpFiltros.Dock = DockStyle.Top;
+            this.grpFiltros.Height = 86;
+            Panel sep = new Panel { Dock = DockStyle.Top, Height = 6 };
+            this.grpGlobales.Dock = DockStyle.Fill;
+
+            pnlSuperior.Controls.Add(this.grpGlobales);
+            pnlSuperior.Controls.Add(sep);
+            pnlSuperior.Controls.Add(this.grpFiltros);
+
+            Panel pnlCentral = new Panel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(12, 0, 12, 4)
+            };
+            this.tabContenido.Dock = DockStyle.Fill;
+            pnlCentral.Controls.Add(this.tabContenido);
+
+            this.Controls.Add(pnlCentral);
+            this.Controls.Add(pnlSuperior);
             this.Controls.Add(this.lblEstado);
             this.AcceptButton = this.btnConsultar;
         }

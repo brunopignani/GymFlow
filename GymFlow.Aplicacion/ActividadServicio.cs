@@ -62,6 +62,7 @@ namespace GymFlow.Aplicacion
                 return false;
             }
 
+            actividad.Nombre = ValidacionesDatos.NormalizarTexto(actividad.Nombre);
             return _actividadRepositorio.AddActividad(actividad);
         }
 
@@ -82,6 +83,7 @@ namespace GymFlow.Aplicacion
                 return false;
             }
 
+            actividad.Nombre = ValidacionesDatos.NormalizarTexto(actividad.Nombre);
             try
             {
                 _transaccion.IniciarTransaccion(IsolationLevel.Serializable);
