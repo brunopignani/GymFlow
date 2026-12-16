@@ -1,3 +1,5 @@
+using System;
+using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -9,6 +11,21 @@ namespace GymFlow.Aplicacion
         public const int LongitudMaximaTelefono = 30;
         public const int LongitudMaximaUsuario = 50;
 
+        private static readonly Regex EspaciosMultiples = new Regex(@"\s+", RegexOptions.Compiled);
+        private static readonly Regex RegexDni = new Regex("^[0-9]{7,8}$", RegexOptions.Compiled);
+        private static readonly Regex RegexNombre = new Regex(@"^[\p{L}]+(?:[ '\-][\p{L}]+)*$", RegexOptions.Compiled);
+        private static readonly Regex RegexTelefono = new Regex(@"^[0-9+\- ]+$", RegexOptions.Compiled);
+
+        public static string NormalizarTexto(string texto)
+        {
+            if (string.IsNullOrWhiteSpace(texto))
+            {
+                return string.Empty;
+            }
+
+            return EspaciosMultiples.Replace(texto.Trim(), " ");
+        }
+
         public static bool EsDniValido(int dni)
         {
             return dni >= 1000000 && dni <= 99999999;
@@ -18,38 +35,70 @@ namespace GymFlow.Aplicacion
         {
             dni = 0;
 
-            if (string.IsNullOrEmpty(texto) || !Regex.IsMatch(texto, "^[0-9]{7,8}$"))
+            if (string.IsNullOrWhiteSpace(texto))
             {
                 return false;
             }
 
-            return int.TryParse(texto, out dni) && EsDniValido(dni);
+            string limpio = texto.Trim();
+            if (!RegexDni.IsMatch(limpio))
+            {
+                return false;
+            }
+
+            return int.TryParse(limpio, NumberStyles.None, CultureInfo.InvariantCulture, out dni) && EsDniValido(dni);
         }
 
         public static bool EsNombreValido(string texto)
         {
-            return !string.IsNullOrWhiteSpace(texto)
-                && texto.Trim().Length <= LongitudMaximaNombre;
+            string normalizado = NormalizarTexto(texto);
+            return normalizado.Length > 0
+                && normalizado.Length <= LongitudMaximaNombre
+                && RegexNombre.IsMatch(normalizado);
         }
 
         public static bool EsTelefonoValido(string telefono)
         {
-            if (string.IsNullOrWhiteSpace(telefono))
+            string valor = NormalizarTexto(telefono);
+
+            if (valor.Length == 0)
             {
                 return false;
             }
 
-            string valor = telefono.Trim();
-
             return valor.Length <= LongitudMaximaTelefono
-                && Regex.IsMatch(valor, "^[0-9+() -]+$")
+                && RegexTelefono.IsMatch(valor)
                 && valor.Count(char.IsDigit) >= 7;
         }
 
         public static bool EsNombreUsuarioValido(string nombreUsuario)
         {
-            return !string.IsNullOrWhiteSpace(nombreUsuario)
-                && nombreUsuario.Trim().Length <= LongitudMaximaUsuario;
+            string limpio = (nombreUsuario ?? string.Empty).Trim();
+            return limpio.Length > 0
+                && limpio.Length <= LongitudMaximaUsuario
+                && !limpio.Any(char.IsWhiteSpace);
+        }
+
+        public static bool TryParseImportePositivo(string texto, out decimal importe, CultureInfo cultura = null)
+        {
+            importe = 0m;
+
+            if (string.IsNullOrWhiteSpace(texto))
+            {
+                return false;
+            }
+
+            string limpio = texto.Trim();
+
+            // Rechaza signos negativos, positivos explícitos y paréntesis contables
+            if (limpio.Contains('-') || limpio.Contains('+') || limpio.Contains('(') || limpio.Contains(')'))
+            {
+                return false;
+            }
+
+            CultureInfo info = cultura ?? CultureInfo.CurrentCulture;
+            return decimal.TryParse(limpio, NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands, info, out importe)
+                && importe > 0m;
         }
     }
 }

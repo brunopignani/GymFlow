@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace GymFlow.InterfazUsuario
 {
-    public class FrmAjusteCuenta : Form
+    public class FrmAjusteCuenta : FrmBase
     {
         private static readonly CultureInfo CulturaMonetaria = CultureInfo.GetCultureInfo("es-AR");
 
@@ -17,6 +17,8 @@ namespace GymFlow.InterfazUsuario
         private readonly AjusteCuentaServicio _ajusteCuentaServicio;
 
         private Cliente _clienteCargado;
+        private AjusteCuenta _ultimoAjusteEmitido;
+        private Cliente _ultimoClientePdf;
 
         private Label lblDni;
         private TextBox txtDni;
@@ -31,6 +33,8 @@ namespace GymFlow.InterfazUsuario
         private TextBox txtMotivo;
         private Label lblEmpleado;
         private Button btnRegistrar;
+        private Button btnGuardarPdf;
+        private ErrorProvider errorProvider;
 
         public FrmAjusteCuenta(ClienteServicio clienteServicio, CuentaCorrienteServicio cuentaCorrienteServicio, AjusteCuentaServicio ajusteCuentaServicio)
         {
@@ -56,6 +60,8 @@ namespace GymFlow.InterfazUsuario
             this.txtMotivo = new TextBox();
             this.lblEmpleado = new Label();
             this.btnRegistrar = new Button();
+            this.btnGuardarPdf = new Button();
+            this.errorProvider = new ErrorProvider(this);
 
             this.lblDni.Location = new Point(20, 23);
             this.lblDni.Size = new Size(40, 20);
@@ -101,6 +107,9 @@ namespace GymFlow.InterfazUsuario
             this.txtMotivo.Size = new Size(330, 20);
             this.txtMotivo.MaxLength = AjusteCuentaServicio.LongitudMaximaMotivo;
             this.txtMotivo.PlaceholderText = "Describa el motivo del ajuste (obligatorio)";
+            ValidacionesUI.AplicarSoloDigitos(this.txtDni, 8);
+            ValidacionesUI.AplicarImporte(this.txtImporte);
+            ValidacionesUI.AplicarNormalizacionTexto(this.txtMotivo, AjusteCuentaServicio.LongitudMaximaMotivo);
 
             this.lblEmpleado.Location = new Point(20, 223);
             this.lblEmpleado.Size = new Size(440, 20);
@@ -111,6 +120,12 @@ namespace GymFlow.InterfazUsuario
             this.btnRegistrar.Text = "Registrar ajuste";
             this.btnRegistrar.Enabled = false;
             this.btnRegistrar.Click += new EventHandler(this.btnRegistrar_Click);
+
+            this.btnGuardarPdf.Location = new Point(225, 255);
+            this.btnGuardarPdf.Size = new Size(160, 32);
+            this.btnGuardarPdf.Text = "Guardar PDF";
+            this.btnGuardarPdf.Enabled = false;
+            this.btnGuardarPdf.Click += new EventHandler(this.btnGuardarPdf_Click);
 
             this.Text = "Ajuste de cuenta";
             this.Size = new Size(500, 350);
@@ -132,17 +147,21 @@ namespace GymFlow.InterfazUsuario
             this.Controls.Add(this.txtMotivo);
             this.Controls.Add(this.lblEmpleado);
             this.Controls.Add(this.btnRegistrar);
+            this.Controls.Add(this.btnGuardarPdf);
         }
 
         private void btnBuscar_Click(object sender, EventArgs e)
         {
+            this.errorProvider.Clear();
             LimpiarCliente();
 
             int dni;
 
             if (!ValidacionesDatos.TryParseDni(this.txtDni.Text, out dni))
             {
-                MessageBox.Show("Ingrese un DNI válido.", "Ajuste de cuenta", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                this.errorProvider.SetError(this.txtDni, "Ingrese un DNI válido de 7 u 8 dígitos.");
+                this.txtDni.SelectAll();
+                this.txtDni.Focus();
                 return;
             }
 
@@ -202,21 +221,22 @@ namespace GymFlow.InterfazUsuario
                 return;
             }
 
+            this.errorProvider.Clear();
             string tipo = this.cmbTipo.SelectedItem.ToString();
             decimal importe;
 
-            if (!decimal.TryParse(this.txtImporte.Text, NumberStyles.Currency, CulturaMonetaria, out importe) || !AjusteCuentaServicio.EsImporteValido(importe))
+            if (!ValidacionesDatos.TryParseImportePositivo(this.txtImporte.Text, out importe, CulturaMonetaria) || !AjusteCuentaServicio.EsImporteValido(importe))
             {
-                MessageBox.Show("Ingrese un importe mayor a cero con hasta dos decimales.", "Ajuste de cuenta", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                this.errorProvider.SetError(this.txtImporte, "Ingrese un importe mayor a cero con hasta dos decimales.");
                 this.txtImporte.Focus();
                 return;
             }
 
-            string motivo = this.txtMotivo.Text.Trim();
+            string motivo = ValidacionesDatos.NormalizarTexto(this.txtMotivo.Text);
 
             if (motivo.Length == 0)
             {
-                MessageBox.Show("Ingrese el motivo del ajuste.", "Ajuste de cuenta", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                this.errorProvider.SetError(this.txtMotivo, "Ingrese el motivo del ajuste.");
                 this.txtMotivo.Focus();
                 return;
             }
@@ -247,6 +267,23 @@ namespace GymFlow.InterfazUsuario
                     return;
                 }
 
+                ResumenCuentaCorriente resumenPost = _cuentaCorrienteServicio.ConsultarCuentaCorriente(_clienteCargado.Id);
+                AjusteCuenta ultimoAjuste = null;
+                if (resumenPost?.Movimientos != null)
+                {
+                    foreach (Movimiento m in resumenPost.Movimientos)
+                    {
+                        if (m.Comprobante is AjusteCuenta aj && (ultimoAjuste == null || aj.Id > ultimoAjuste.Id))
+                        {
+                            ultimoAjuste = aj;
+                        }
+                    }
+                }
+
+                _ultimoAjusteEmitido = ultimoAjuste;
+                _ultimoClientePdf = _clienteCargado;
+                this.btnGuardarPdf.Enabled = _ultimoAjusteEmitido != null && _ultimoClientePdf != null;
+
                 MessageBox.Show("El ajuste se registró correctamente.", "Ajuste de cuenta", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                 this.txtImporte.Text = string.Empty;
@@ -271,6 +308,16 @@ namespace GymFlow.InterfazUsuario
             this.lblCliente.Text = string.Empty;
             this.lblSaldo.Text = string.Empty;
             this.btnRegistrar.Enabled = false;
+        }
+
+        private void btnGuardarPdf_Click(object sender, EventArgs e)
+        {
+            if (_ultimoAjusteEmitido == null || _ultimoClientePdf == null)
+            {
+                return;
+            }
+
+            ExportadorPdfUI.GuardarComprobantePdf(this, _ultimoAjusteEmitido, _ultimoClientePdf);
         }
     }
 }

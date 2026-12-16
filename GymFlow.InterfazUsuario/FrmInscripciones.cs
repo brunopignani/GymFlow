@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace GymFlow.InterfazUsuario
 {
-    public class FrmInscripciones : Form
+    public class FrmInscripciones : FrmBase
     {
         private class ActividadConCupo
         {
@@ -42,6 +42,7 @@ namespace GymFlow.InterfazUsuario
         private DataGridView dgvActividades;
         private Button btnInscribir;
         private Label lblResumenCupos;
+        private ErrorProvider errorProvider;
 
         public FrmInscripciones(ClienteServicio clienteServicio, InscripcionServicio inscripcionServicio, ActividadServicio actividadServicio)
         {
@@ -78,6 +79,7 @@ namespace GymFlow.InterfazUsuario
             this.dgvActividades = new DataGridView();
             this.btnInscribir = new Button();
             this.lblResumenCupos = new Label();
+            this.errorProvider = new ErrorProvider(this);
 
             // Sección cliente
             this.lblDniTitulo.Location = new Point(20, 21);
@@ -86,6 +88,7 @@ namespace GymFlow.InterfazUsuario
 
             this.txtBuscarDni.Location = new Point(60, 18);
             this.txtBuscarDni.Size = new Size(140, 20);
+            ValidacionesUI.AplicarSoloDigitos(this.txtBuscarDni, 8);
 
             this.btnBuscar.Location = new Point(210, 16);
             this.btnBuscar.Size = new Size(80, 25);
@@ -140,6 +143,7 @@ namespace GymFlow.InterfazUsuario
             this.dgvActividades.Columns.Add("colCapacidad", "Capacidad");
             this.dgvActividades.Columns.Add("colInscriptos", "Inscriptos");
             this.dgvActividades.Columns.Add("colDisponibles", "Cupos disponibles");
+            EstiloGrillaUI.Aplicar(this.dgvActividades, "colCapacidad", "colInscriptos", "colDisponibles");
             this.dgvActividades.SelectionChanged += new EventHandler(this.dgvActividades_SelectionChanged);
 
             this.btnInscribir.Location = new Point(20, 332);
@@ -157,6 +161,7 @@ namespace GymFlow.InterfazUsuario
             this.MaximizeBox = false;
             this.StartPosition = FormStartPosition.CenterParent;
             this.AcceptButton = this.btnBuscar;
+            this.Shown += (s, e) => { this.txtBuscarDni.Focus(); this.txtBuscarDni.SelectAll(); };
 
             this.Controls.Add(this.lblDniTitulo);
             this.Controls.Add(this.txtBuscarDni);
@@ -235,7 +240,9 @@ namespace GymFlow.InterfazUsuario
                 consulta = consulta.Where(a => a.Disponibles > 0);
             }
 
-            _actividadesMostradas = consulta.ToList();
+            _actividadesMostradas = consulta
+                .OrderBy(a => a.Actividad.Nombre)
+                .ToList();
 
             int indiceASeleccionar = -1;
 
@@ -304,11 +311,14 @@ namespace GymFlow.InterfazUsuario
 
         private void btnBuscar_Click(object sender, EventArgs e)
         {
+            this.errorProvider.Clear();
             int dni;
 
             if (!ValidacionesDatos.TryParseDni(this.txtBuscarDni.Text, out dni))
             {
-                MessageBox.Show("Ingrese un DNI válido.", "Recepción", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                this.errorProvider.SetError(this.txtBuscarDni, "Ingrese un DNI válido de 7 u 8 dígitos.");
+                this.txtBuscarDni.SelectAll();
+                this.txtBuscarDni.Focus();
                 return;
             }
 

@@ -26,6 +26,8 @@ namespace GymFlow.InterfazUsuario
         private ToolStripMenuItem menuSeguridad;
         private Label lblBienvenida;
         private Label lblSinPermisos;
+        private StatusStrip statusPrincipal;
+        private ToolStripStatusLabel lblStatusInfo;
 
         public FrmPrincipal(IServiceProvider serviceProvider, UsuarioServicio usuarioServicio)
         {
@@ -127,6 +129,7 @@ namespace GymFlow.InterfazUsuario
                 new EventHandler(this.itemRespaldo_Click),
                 CodigosPermiso.RespaldoGenerar,
                 CodigosPermiso.RespaldoRestaurar));
+            this.menuSeguridad.DropDownItems.Add(new ToolStripSeparator());
             this.menuSeguridad.DropDownItems.Add(CrearItem("Cambiar contraseña", new EventHandler(this.itemCambiarClave_Click)));
             this.menuSeguridad.DropDownItems.Add(CrearItem("Cerrar sesión", new EventHandler(this.itemCerrarSesion_Click)));
 
@@ -137,26 +140,39 @@ namespace GymFlow.InterfazUsuario
             this.menuPrincipal.Items.Add(this.menuSeguridad);
 
             this.lblBienvenida.Location = new Point(30, 60);
-            this.lblBienvenida.Size = new Size(520, 30);
+            this.lblBienvenida.Size = new Size(680, 30);
             this.lblBienvenida.Text = "Sesión iniciada: " + SesionActual.Instancia.EmpleadoActual.Apellido + " " + SesionActual.Instancia.EmpleadoActual.Nombre;
             this.lblBienvenida.Font = new Font(this.lblBienvenida.Font, FontStyle.Bold);
 
-            this.lblSinPermisos.Location = new Point(30, 120);
-            this.lblSinPermisos.Size = new Size(520, 50);
+            this.lblSinPermisos.Location = new Point(30, 140);
+            this.lblSinPermisos.Size = new Size(680, 50);
             this.lblSinPermisos.TextAlign = ContentAlignment.MiddleCenter;
             this.lblSinPermisos.ForeColor = Color.DarkRed;
             this.lblSinPermisos.Text = "No posee permisos asignados. Contacte a un administrador.";
             this.lblSinPermisos.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             this.lblSinPermisos.Visible = false;
 
+            this.statusPrincipal = new StatusStrip { SizingGrip = false, Dock = DockStyle.Bottom };
+            string nombreCompleto = (SesionActual.Instancia.EmpleadoActual.Apellido + " " + SesionActual.Instancia.EmpleadoActual.Nombre).Trim();
+            string usuarioNombre = SesionActual.Instancia.NombreUsuario;
+            this.lblStatusInfo = new ToolStripStatusLabel
+            {
+                Spring = true,
+                TextAlign = ContentAlignment.MiddleRight,
+                ForeColor = Color.DimGray,
+                Text = "Usuario: " + nombreCompleto + " (@" + usuarioNombre + ")  |  Fecha: " + DateTime.Today.ToString("dd/MM/yyyy")
+            };
+            this.statusPrincipal.Items.Add(this.lblStatusInfo);
+
             this.Text = "GymFlow";
-            this.Size = new Size(600, 300);
+            this.Size = new Size(760, 400);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.MainMenuStrip = this.menuPrincipal;
 
             this.Controls.Add(this.menuPrincipal);
             this.Controls.Add(this.lblBienvenida);
             this.Controls.Add(this.lblSinPermisos);
+            this.Controls.Add(this.statusPrincipal);
         }
 
         private ToolStripMenuItem CrearItem(string texto, EventHandler manejador, params string[] codigosPermiso)

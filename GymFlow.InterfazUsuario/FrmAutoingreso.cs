@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 namespace GymFlow.InterfazUsuario
 {
-    public class FrmAutoingreso : Form
+    public class FrmAutoingreso : FrmBase
     {
         private readonly ClienteServicio _clienteServicio;
 
@@ -19,6 +19,7 @@ namespace GymFlow.InterfazUsuario
         private Label lblEstadoCuota;
         private Label lblFechaVencimiento;
         private Label lblActividades;
+        private ErrorProvider errorProvider;
 
         public FrmAutoingreso(ClienteServicio clienteServicio)
         {
@@ -38,6 +39,7 @@ namespace GymFlow.InterfazUsuario
             this.lblEstadoCuota = new Label();
             this.lblFechaVencimiento = new Label();
             this.lblActividades = new Label();
+            this.errorProvider = new ErrorProvider(this);
 
             // Entrada DNI
             this.lblDniTitulo.Location = new Point(20, 23);
@@ -46,6 +48,7 @@ namespace GymFlow.InterfazUsuario
 
             this.txtDni.Location = new Point(65, 20);
             this.txtDni.Size = new Size(160, 20);
+            ValidacionesUI.AplicarSoloDigitos(this.txtDni, 8);
 
             this.btnValidar.Location = new Point(235, 18);
             this.btnValidar.Size = new Size(90, 25);
@@ -88,6 +91,7 @@ namespace GymFlow.InterfazUsuario
             this.MaximizeBox = false;
             this.MinimizeBox = false;
             this.AcceptButton = this.btnValidar;
+            this.Shown += (s, e) => { this.txtDni.Focus(); this.txtDni.SelectAll(); };
 
             this.Controls.Add(this.lblDniTitulo);
             this.Controls.Add(this.txtDni);
@@ -102,11 +106,14 @@ namespace GymFlow.InterfazUsuario
 
         private void btnValidar_Click(object sender, EventArgs e)
         {
+            this.errorProvider.Clear();
             int dni;
 
             if (!ValidacionesDatos.TryParseDni(this.txtDni.Text, out dni))
             {
-                MessageBox.Show("Ingrese un DNI válido.", "Autoingreso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                this.errorProvider.SetError(this.txtDni, "Ingrese un DNI válido de 7 u 8 dígitos.");
+                this.txtDni.SelectAll();
+                this.txtDni.Focus();
                 return;
             }
 

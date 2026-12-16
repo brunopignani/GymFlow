@@ -66,6 +66,11 @@ namespace GymFlow.InterfazUsuario
             AgregarCampo(this.lblApellido, this.txtApellido, "Apellido:", 20, 124);
             AgregarCampo(this.lblTelefono, this.txtTelefono, "Teléfono:", 20, 156);
             AgregarCampo(this.lblUsuario, this.txtUsuario, "Usuario:", 20, 188);
+            ValidacionesUI.AplicarSoloDigitos(this.txtDni, 8);
+            ValidacionesUI.AplicarSoloLetras(this.txtNombre, ValidacionesDatos.LongitudMaximaNombre);
+            ValidacionesUI.AplicarSoloLetras(this.txtApellido, ValidacionesDatos.LongitudMaximaNombre);
+            ValidacionesUI.AplicarTelefono(this.txtTelefono);
+            ValidacionesUI.AplicarNormalizacionTexto(this.txtUsuario, ValidacionesDatos.LongitudMaximaUsuario);
             AgregarCampo(this.lblClave, this.txtClave, "Clave:", 20, 220);
             AgregarCampo(this.lblConfirmar, this.txtConfirmar, "Confirmar clave:", 20, 252);
 

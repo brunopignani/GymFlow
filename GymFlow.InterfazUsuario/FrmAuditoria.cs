@@ -11,7 +11,7 @@ using System.Windows.Forms;
 
 namespace GymFlow.InterfazUsuario
 {
-    public class FrmAuditoria : Form
+    public class FrmAuditoria : FrmBase
     {
         private readonly AuditoriaServicio _auditoriaServicio;
         private List<AuditoriaSesion> _todasLasSesiones = new List<AuditoriaSesion>();
@@ -32,7 +32,6 @@ namespace GymFlow.InterfazUsuario
         private TextBox txtSesUsuario;
         private Label lblSesEvento;
         private ComboBox cmbSesEvento;
-        private Button btnSesActualizar;
         private Button btnSesLimpiar;
         private Label lblSesResumen;
         private DataGridView dgvSesiones;
@@ -48,7 +47,6 @@ namespace GymFlow.InterfazUsuario
         private ComboBox cmbCliOperacion;
         private Label lblCliDni;
         private TextBox txtCliDni;
-        private Button btnCliActualizar;
         private Button btnCliLimpiar;
         private Label lblCliResumen;
         private DataGridView dgvClientes;
@@ -77,9 +75,7 @@ namespace GymFlow.InterfazUsuario
             bool puedeVerSesiones = SesionActual.Instancia.TienePermiso(CodigosPermiso.AuditoriaSesionesVer);
             bool puedeVerClientes = SesionActual.Instancia.TienePermiso(CodigosPermiso.AuditoriaClientesVer);
 
-            this.btnSesActualizar.Enabled = puedeVerSesiones;
             this.btnSesLimpiar.Enabled = puedeVerSesiones;
-            this.btnCliActualizar.Enabled = puedeVerClientes;
             this.btnCliLimpiar.Enabled = puedeVerClientes;
 
             if (!puedeVerSesiones && this.tabAuditoria.TabPages.Contains(this.tabSesiones))
@@ -157,10 +153,7 @@ namespace GymFlow.InterfazUsuario
             this.cmbSesEvento.SelectedIndex = 0;
             this.cmbSesEvento.SelectedIndexChanged += new EventHandler(this.FiltrosSesiones_Changed);
 
-            this.btnSesActualizar = new Button { Location = new Point(744, 12), Size = new Size(78, 25), Text = "Actualizar" };
-            this.btnSesActualizar.Click += new EventHandler(this.btnSesActualizar_Click);
-
-            this.btnSesLimpiar = new Button { Location = new Point(828, 12), Size = new Size(70, 25), Text = "Limpiar" };
+            this.btnSesLimpiar = new Button { Location = new Point(808, 12), Size = new Size(90, 25), Text = "Limpiar" };
             this.btnSesLimpiar.Click += new EventHandler(this.btnSesLimpiar_Click);
 
             this.lblSesResumen = new Label { Location = new Point(15, 48), Size = new Size(880, 20), Text = string.Empty };
@@ -180,6 +173,7 @@ namespace GymFlow.InterfazUsuario
             this.dgvSesiones.Columns.Add("colSesFecha", "Fecha y hora");
             this.dgvSesiones.Columns.Add("colSesUsuario", "Usuario");
             this.dgvSesiones.Columns.Add("colSesEvento", "Evento");
+            EstiloGrillaUI.Aplicar(this.dgvSesiones);
 
             this.tabSesiones.Controls.Add(this.lblSesDesde);
             this.tabSesiones.Controls.Add(this.dtpSesDesde);
@@ -189,7 +183,6 @@ namespace GymFlow.InterfazUsuario
             this.tabSesiones.Controls.Add(this.txtSesUsuario);
             this.tabSesiones.Controls.Add(this.lblSesEvento);
             this.tabSesiones.Controls.Add(this.cmbSesEvento);
-            this.tabSesiones.Controls.Add(this.btnSesActualizar);
             this.tabSesiones.Controls.Add(this.btnSesLimpiar);
             this.tabSesiones.Controls.Add(this.lblSesResumen);
             this.tabSesiones.Controls.Add(this.dgvSesiones);
@@ -239,12 +232,10 @@ namespace GymFlow.InterfazUsuario
 
             this.lblCliDni = new Label { Location = new Point(15, 48), Size = new Size(70, 20), Text = "DNI Cliente:" };
             this.txtCliDni = new TextBox { Location = new Point(90, 44), Size = new Size(120, 21) };
+            ValidacionesUI.AplicarSoloDigitos(this.txtCliDni, 8);
             this.txtCliDni.TextChanged += new EventHandler(this.FiltrosClientes_Changed);
 
-            this.btnCliActualizar = new Button { Location = new Point(744, 12), Size = new Size(78, 25), Text = "Actualizar" };
-            this.btnCliActualizar.Click += new EventHandler(this.btnCliActualizar_Click);
-
-            this.btnCliLimpiar = new Button { Location = new Point(828, 12), Size = new Size(70, 25), Text = "Limpiar" };
+            this.btnCliLimpiar = new Button { Location = new Point(808, 12), Size = new Size(90, 25), Text = "Limpiar" };
             this.btnCliLimpiar.Click += new EventHandler(this.btnCliLimpiar_Click);
 
             this.lblCliResumen = new Label { Location = new Point(230, 48), Size = new Size(665, 20), Text = string.Empty };
@@ -266,6 +257,7 @@ namespace GymFlow.InterfazUsuario
             this.dgvClientes.Columns.Add("colCliOperacion", "Operación");
             this.dgvClientes.Columns.Add("colCliId", "ID Cliente");
             this.dgvClientes.Columns.Add("colCliDni", "DNI");
+            EstiloGrillaUI.Aplicar(this.dgvClientes, "colCliId", "colCliDni");
             this.dgvClientes.SelectionChanged += new EventHandler(this.dgvClientes_SelectionChanged);
 
             this.lblCliDetalle = new Label
@@ -296,7 +288,6 @@ namespace GymFlow.InterfazUsuario
             this.tabClientes.Controls.Add(this.cmbCliOperacion);
             this.tabClientes.Controls.Add(this.lblCliDni);
             this.tabClientes.Controls.Add(this.txtCliDni);
-            this.tabClientes.Controls.Add(this.btnCliActualizar);
             this.tabClientes.Controls.Add(this.btnCliLimpiar);
             this.tabClientes.Controls.Add(this.lblCliResumen);
             this.tabClientes.Controls.Add(this.dgvClientes);
@@ -547,11 +538,6 @@ namespace GymFlow.InterfazUsuario
             AplicarFiltroSesiones();
         }
 
-        private void btnSesActualizar_Click(object sender, EventArgs e)
-        {
-            CargarSesiones();
-        }
-
         private void btnSesLimpiar_Click(object sender, EventArgs e)
         {
             _actualizandoFiltros = true;
@@ -578,11 +564,6 @@ namespace GymFlow.InterfazUsuario
             }
 
             AplicarFiltroClientes();
-        }
-
-        private void btnCliActualizar_Click(object sender, EventArgs e)
-        {
-            CargarClientes();
         }
 
         private void btnCliLimpiar_Click(object sender, EventArgs e)

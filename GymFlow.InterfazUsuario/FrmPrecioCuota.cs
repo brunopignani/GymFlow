@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace GymFlow.InterfazUsuario
 {
-    public class FrmPrecioCuota : Form
+    public class FrmPrecioCuota : FrmBase
     {
         private readonly CuotaServicio _cuotaServicio;
 
@@ -59,6 +59,7 @@ namespace GymFlow.InterfazUsuario
 
             this.txtNuevoPrecio.Location = new Point(150, 55);
             this.txtNuevoPrecio.Size = new Size(160, 20);
+            ValidacionesUI.AplicarImporte(this.txtNuevoPrecio);
 
             this.btnGuardar.Location = new Point(110, 100);
             this.btnGuardar.Size = new Size(95, 30);
@@ -113,8 +114,7 @@ namespace GymFlow.InterfazUsuario
         {
             this.errorProvider.Clear();
 
-            string texto = (this.txtNuevoPrecio.Text ?? string.Empty).Trim();
-            if (!decimal.TryParse(texto, NumberStyles.Number, CultureInfo.CurrentCulture, out decimal nuevoPrecio) || nuevoPrecio <= 0)
+            if (!ValidacionesDatos.TryParseImportePositivo(this.txtNuevoPrecio.Text, out decimal nuevoPrecio))
             {
                 this.errorProvider.SetError(this.txtNuevoPrecio, "Ingrese un importe válido mayor a cero.");
                 return;

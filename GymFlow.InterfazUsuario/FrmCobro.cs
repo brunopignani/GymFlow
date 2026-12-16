@@ -9,7 +9,7 @@ using System.Globalization;
 
 namespace GymFlow.InterfazUsuario
 {
-    public class FrmCobro : Form
+    public class FrmCobro : FrmBase
     {
         private static readonly CultureInfo CulturaMonetaria = CultureInfo.GetCultureInfo("es-AR");
 
@@ -17,6 +17,8 @@ namespace GymFlow.InterfazUsuario
 
         private Cliente _clienteCargado;
         private ResumenCobro _resumenCobroActual;
+        private ReciboPago _ultimoReciboEmitido;
+        private Cliente _ultimoClienteRecibo;
 
         private Label lblDni;
         private TextBox txtDni;
@@ -31,6 +33,7 @@ namespace GymFlow.InterfazUsuario
         private Label lblMetodoPagoTitulo;
         private ComboBox cmbMetodoPago;
         private Button btnRegistrar;
+        private Button btnGuardarPdf;
         private ErrorProvider errorProvider;
 
         public FrmCobro(CobroFacade cobroFacade)
@@ -55,6 +58,7 @@ namespace GymFlow.InterfazUsuario
             this.lblMetodoPagoTitulo = new Label();
             this.cmbMetodoPago = new ComboBox();
             this.btnRegistrar = new Button();
+            this.btnGuardarPdf = new Button();
             this.errorProvider = new ErrorProvider(this);
 
             this.lblDni.Location = new Point(20, 23);
@@ -63,6 +67,7 @@ namespace GymFlow.InterfazUsuario
 
             this.txtDni.Location = new Point(70, 20);
             this.txtDni.Size = new Size(120, 20);
+            ValidacionesUI.AplicarSoloDigitos(this.txtDni, 8);
 
             this.btnBuscar.Location = new Point(200, 18);
             this.btnBuscar.Size = new Size(80, 25);
@@ -90,6 +95,7 @@ namespace GymFlow.InterfazUsuario
 
             this.txtImporte.Location = new Point(150, 187);
             this.txtImporte.Size = new Size(150, 20);
+            ValidacionesUI.AplicarImporte(this.txtImporte);
             this.txtImporte.Validating += new CancelEventHandler(this.txtImporte_Validating);
             this.txtImporte.TextChanged += new EventHandler(this.txtImporte_TextChanged);
 
@@ -110,10 +116,16 @@ namespace GymFlow.InterfazUsuario
             }
 
             this.btnRegistrar.Location = new Point(20, 260);
-            this.btnRegistrar.Size = new Size(380, 32);
+            this.btnRegistrar.Size = new Size(215, 32);
             this.btnRegistrar.Text = "Registrar cobro";
             this.btnRegistrar.Enabled = false;
             this.btnRegistrar.Click += new EventHandler(this.btnRegistrar_Click);
+
+            this.btnGuardarPdf.Location = new Point(245, 260);
+            this.btnGuardarPdf.Size = new Size(155, 32);
+            this.btnGuardarPdf.Text = "Guardar recibo PDF";
+            this.btnGuardarPdf.Enabled = false;
+            this.btnGuardarPdf.Click += new EventHandler(this.btnGuardarPdf_Click);
 
             this.Text = "Registrar cobro";
             this.Size = new Size(440, 345);
@@ -121,6 +133,7 @@ namespace GymFlow.InterfazUsuario
             this.MaximizeBox = false;
             this.StartPosition = FormStartPosition.CenterParent;
             this.AcceptButton = this.btnBuscar;
+            this.Shown += (s, e) => { this.txtDni.Focus(); this.txtDni.SelectAll(); };
 
             this.Controls.Add(this.lblDni);
             this.Controls.Add(this.txtDni);
@@ -135,6 +148,7 @@ namespace GymFlow.InterfazUsuario
             this.Controls.Add(this.lblMetodoPagoTitulo);
             this.Controls.Add(this.cmbMetodoPago);
             this.Controls.Add(this.btnRegistrar);
+            this.Controls.Add(this.btnGuardarPdf);
         }
 
         public void CargarClientePorDni(int dni)
@@ -145,11 +159,14 @@ namespace GymFlow.InterfazUsuario
 
         private void btnBuscar_Click(object sender, EventArgs e)
         {
+            this.errorProvider.Clear();
             int dni;
 
             if (!ValidacionesDatos.TryParseDni(this.txtDni.Text, out dni))
             {
-                MessageBox.Show("Ingrese un DNI válido.", "Registrar cobro", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                this.errorProvider.SetError(this.txtDni, "Ingrese un DNI válido de 7 u 8 dígitos.");
+                this.txtDni.SelectAll();
+                this.txtDni.Focus();
                 return;
             }
 
@@ -324,6 +341,10 @@ namespace GymFlow.InterfazUsuario
                     return;
                 }
 
+                _ultimoReciboEmitido = resultado.Recibo;
+                _ultimoClienteRecibo = _clienteCargado;
+                this.btnGuardarPdf.Enabled = _ultimoReciboEmitido != null && _ultimoClienteRecibo != null;
+
                 MostrarRecibo(resultado.Recibo);
 
                 this.txtImporte.Text = string.Empty;
@@ -357,6 +378,16 @@ namespace GymFlow.InterfazUsuario
                 + "Empleado: Nº " + recibo.EmpleadoId;
 
             MessageBox.Show(detalle, "Recibo de pago", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private void btnGuardarPdf_Click(object sender, EventArgs e)
+        {
+            if (_ultimoReciboEmitido == null || _ultimoClienteRecibo == null)
+            {
+                return;
+            }
+
+            ExportadorPdfUI.GuardarComprobantePdf(this, _ultimoReciboEmitido, _ultimoClienteRecibo);
         }
 
         private void txtImporte_Validating(object sender, CancelEventArgs e)

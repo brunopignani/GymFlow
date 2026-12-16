@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace GymFlow.InterfazUsuario
 {
-    public class FrmUsuarios : Form
+    public class FrmUsuarios : FrmBase
     {
         private sealed class ItemSeleccion
         {
@@ -167,6 +167,7 @@ namespace GymFlow.InterfazUsuario
             this.dgvUsuarios.Columns.Add("colApellido", "Apellido");
             this.dgvUsuarios.Columns.Add("colNombre", "Nombre");
             this.dgvUsuarios.Columns.Add("colTelefono", "Teléfono");
+            EstiloGrillaUI.Aplicar(this.dgvUsuarios, "colDni");
             this.dgvUsuarios.SelectionChanged += new EventHandler(this.dgvUsuarios_SelectionChanged);
 
             AgregarCampo(this.lblDni, this.txtDni, "DNI:", 20, 238);
@@ -174,6 +175,11 @@ namespace GymFlow.InterfazUsuario
             AgregarCampo(this.lblApellido, this.txtApellido, "Apellido:", 370, 238);
             AgregarCampo(this.lblTelefono, this.txtTelefono, "Teléfono:", 370, 268);
             AgregarCampo(this.lblUsuario, this.txtUsuario, "Usuario:", 20, 298);
+            ValidacionesUI.AplicarSoloDigitos(this.txtDni, 8);
+            ValidacionesUI.AplicarSoloLetras(this.txtNombre, ValidacionesDatos.LongitudMaximaNombre);
+            ValidacionesUI.AplicarSoloLetras(this.txtApellido, ValidacionesDatos.LongitudMaximaNombre);
+            ValidacionesUI.AplicarTelefono(this.txtTelefono);
+            ValidacionesUI.AplicarNormalizacionTexto(this.txtUsuario, ValidacionesDatos.LongitudMaximaUsuario);
             AgregarCampo(this.lblClave, this.txtClave, "Nueva contraseña (opcional):", 20, 328, 165, 170);
             AgregarCampo(this.lblConfirmar, this.txtConfirmar, "Confirmar nueva contraseña:", 375, 328, 165, 175);
 

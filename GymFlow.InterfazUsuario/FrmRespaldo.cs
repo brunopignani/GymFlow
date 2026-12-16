@@ -10,7 +10,7 @@ using System.Windows.Forms;
 
 namespace GymFlow.InterfazUsuario
 {
-    public class FrmRespaldo : Form
+    public class FrmRespaldo : FrmBase
     {
         private readonly RespaldoServicio _respaldoServicio;
         private string _nombreBaseActual = string.Empty;

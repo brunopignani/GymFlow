@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace GymFlow.InterfazUsuario
 {
-    public class FrmDebitoMensual : Form
+    public class FrmDebitoMensual : FrmBase
     {
         private readonly DebitoMensualServicio _debitoMensualServicio;
 
@@ -95,6 +95,7 @@ namespace GymFlow.InterfazUsuario
 
             this.txtFiltroDni.Location = new Point(268, 195);
             this.txtFiltroDni.Size = new Size(120, 20);
+            ValidacionesUI.AplicarSoloDigitos(this.txtFiltroDni, 8);
             this.txtFiltroDni.TextChanged += new EventHandler(this.Filtros_Changed);
 
             this.lblFiltroCliente.Location = new Point(402, 198);
@@ -121,6 +122,7 @@ namespace GymFlow.InterfazUsuario
             this.dgvDetalle.Columns.Add("colResultado", "Resultado");
             this.dgvDetalle.Columns.Add("colComprobante", "Comprobante");
             this.dgvDetalle.Columns.Add("colMotivo", "Motivo");
+            EstiloGrillaUI.Aplicar(this.dgvDetalle, "colDni");
 
             this.Text = "Débito mensual";
             this.Size = new Size(820, 520);
@@ -180,7 +182,9 @@ namespace GymFlow.InterfazUsuario
                 consulta = consulta.Where(d => d.Nombre != null && d.Nombre.IndexOf(filtroCliente, StringComparison.OrdinalIgnoreCase) >= 0);
             }
 
-            List<DetalleDebitoMensual> mostrar = consulta.ToList();
+            List<DetalleDebitoMensual> mostrar = consulta
+                .OrderBy(d => d.Nombre)
+                .ToList();
 
             foreach (DetalleDebitoMensual detalle in mostrar)
             {

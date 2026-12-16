@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace GymFlow.InterfazUsuario
 {
-    public class FrmNotaCredito : Form
+    public class FrmNotaCredito : FrmBase
     {
         private static readonly CultureInfo CulturaMonetaria = CultureInfo.GetCultureInfo("es-AR");
 
@@ -18,6 +18,8 @@ namespace GymFlow.InterfazUsuario
         private readonly NotaCreditoServicio _notaCreditoServicio;
 
         private Cliente _clienteCargado;
+        private NotaCredito _ultimaNotaCreditoEmitida;
+        private Cliente _ultimoClientePdf;
 
         private Label lblDni;
         private TextBox txtDni;
@@ -31,6 +33,8 @@ namespace GymFlow.InterfazUsuario
         private Label lblMotivoTitulo;
         private TextBox txtMotivo;
         private Button btnEmitir;
+        private Button btnGuardarPdf;
+        private ErrorProvider errorProvider;
 
         public FrmNotaCredito(ClienteServicio clienteServicio, CuentaCorrienteServicio cuentaCorrienteServicio, NotaCreditoServicio notaCreditoServicio)
         {
@@ -55,6 +59,8 @@ namespace GymFlow.InterfazUsuario
             this.lblMotivoTitulo = new Label();
             this.txtMotivo = new TextBox();
             this.btnEmitir = new Button();
+            this.btnGuardarPdf = new Button();
+            this.errorProvider = new ErrorProvider(this);
 
             this.lblDni.Location = new Point(20, 23);
             this.lblDni.Size = new Size(40, 20);
@@ -99,12 +105,21 @@ namespace GymFlow.InterfazUsuario
             this.txtMotivo.Location = new Point(130, 195);
             this.txtMotivo.Size = new Size(330, 20);
             this.txtMotivo.PlaceholderText = "Describa el motivo de la nota de crédito";
+            ValidacionesUI.AplicarSoloDigitos(this.txtDni, 8);
+            ValidacionesUI.AplicarImporte(this.txtImporte);
+            ValidacionesUI.AplicarNormalizacionTexto(this.txtMotivo);
 
             this.btnEmitir.Location = new Point(20, 245);
             this.btnEmitir.Size = new Size(190, 32);
             this.btnEmitir.Text = "Emitir nota de crédito";
             this.btnEmitir.Enabled = false;
             this.btnEmitir.Click += new EventHandler(this.btnEmitir_Click);
+
+            this.btnGuardarPdf.Location = new Point(225, 245);
+            this.btnGuardarPdf.Size = new Size(160, 32);
+            this.btnGuardarPdf.Text = "Guardar PDF";
+            this.btnGuardarPdf.Enabled = false;
+            this.btnGuardarPdf.Click += new EventHandler(this.btnGuardarPdf_Click);
 
             this.Text = "Emitir nota de crédito";
             this.Size = new Size(500, 340);
@@ -125,17 +140,21 @@ namespace GymFlow.InterfazUsuario
             this.Controls.Add(this.lblMotivoTitulo);
             this.Controls.Add(this.txtMotivo);
             this.Controls.Add(this.btnEmitir);
+            this.Controls.Add(this.btnGuardarPdf);
         }
 
         private void btnBuscar_Click(object sender, EventArgs e)
         {
+            this.errorProvider.Clear();
             LimpiarCliente();
 
             int dni;
 
             if (!ValidacionesDatos.TryParseDni(this.txtDni.Text, out dni))
             {
-                MessageBox.Show("Ingrese un DNI válido.", "Nota de crédito", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                this.errorProvider.SetError(this.txtDni, "Ingrese un DNI válido de 7 u 8 dígitos.");
+                this.txtDni.SelectAll();
+                this.txtDni.Focus();
                 return;
             }
 
@@ -272,20 +291,21 @@ namespace GymFlow.InterfazUsuario
                 return;
             }
 
+            this.errorProvider.Clear();
             decimal importe;
 
-            if (!decimal.TryParse(this.txtImporte.Text, NumberStyles.Currency, CulturaMonetaria, out importe) || importe <= 0)
+            if (!ValidacionesDatos.TryParseImportePositivo(this.txtImporte.Text, out importe, CulturaMonetaria))
             {
-                MessageBox.Show("Ingrese un importe mayor a cero.", "Nota de crédito", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                this.errorProvider.SetError(this.txtImporte, "Ingrese un importe mayor a cero.");
                 this.txtImporte.Focus();
                 return;
             }
 
-            string motivo = this.txtMotivo.Text.Trim();
+            string motivo = ValidacionesDatos.NormalizarTexto(this.txtMotivo.Text);
 
             if (motivo.Length == 0)
             {
-                MessageBox.Show("Ingrese el motivo de la nota de crédito.", "Nota de crédito", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                this.errorProvider.SetError(this.txtMotivo, "Ingrese el motivo de la nota de crédito.");
                 this.txtMotivo.Focus();
                 return;
             }
@@ -316,6 +336,23 @@ namespace GymFlow.InterfazUsuario
                     return;
                 }
 
+                ResumenCuentaCorriente resumenPost = _cuentaCorrienteServicio.ConsultarCuentaCorriente(_clienteCargado.Id);
+                NotaCredito ultimaNc = null;
+                if (resumenPost?.Movimientos != null)
+                {
+                    foreach (Movimiento m in resumenPost.Movimientos)
+                    {
+                        if (m.Comprobante is NotaCredito nc && (ultimaNc == null || nc.Id > ultimaNc.Id))
+                        {
+                            ultimaNc = nc;
+                        }
+                    }
+                }
+
+                _ultimaNotaCreditoEmitida = ultimaNc;
+                _ultimoClientePdf = _clienteCargado;
+                this.btnGuardarPdf.Enabled = _ultimaNotaCreditoEmitida != null && _ultimoClientePdf != null;
+
                 MessageBox.Show("La nota de crédito se emitió correctamente.", "Nota de crédito", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                 this.txtImporte.Text = string.Empty;
@@ -343,6 +380,16 @@ namespace GymFlow.InterfazUsuario
             this.lblDetalleComprobante.Text = string.Empty;
             this.cmbComprobantes.DataSource = null;
             this.btnEmitir.Enabled = false;
+        }
+
+        private void btnGuardarPdf_Click(object sender, EventArgs e)
+        {
+            if (_ultimaNotaCreditoEmitida == null || _ultimoClientePdf == null)
+            {
+                return;
+            }
+
+            ExportadorPdfUI.GuardarComprobantePdf(this, _ultimaNotaCreditoEmitida, _ultimoClientePdf);
         }
     }
 }

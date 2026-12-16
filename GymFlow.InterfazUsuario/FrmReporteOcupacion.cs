@@ -12,7 +12,7 @@ using System.Windows.Forms;
 
 namespace GymFlow.InterfazUsuario
 {
-    public class FrmReporteOcupacion : Form
+    public class FrmReporteOcupacion : FrmBase
     {
         private static readonly CultureInfo CulturaAr = CultureInfo.GetCultureInfo("es-AR");
 

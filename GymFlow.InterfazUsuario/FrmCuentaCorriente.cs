@@ -1,16 +1,21 @@
 ﻿using GymFlow.Aplicacion;
 using GymFlow.Dominio;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace GymFlow.InterfazUsuario
 {
-    public class FrmCuentaCorriente : Form
+    public class FrmCuentaCorriente : FrmBase
     {
         private readonly ClienteServicio _clienteServicio;
         private readonly CuentaCorrienteServicio _cuentaCorrienteServicio;
+
+        private Cliente _clienteCargado;
+        private List<Movimiento> _movimientosMostrados = new List<Movimiento>();
 
         private Label lblDni;
         private TextBox txtDni;
@@ -19,6 +24,8 @@ namespace GymFlow.InterfazUsuario
         private Label lblSaldo;
         private DataGridView dgvMovimientos;
         private Label lblMensaje;
+        private Button btnGuardarPdf;
+        private ErrorProvider errorProvider;
 
         public FrmCuentaCorriente(ClienteServicio clienteServicio, CuentaCorrienteServicio cuentaCorrienteServicio)
         {
@@ -37,6 +44,8 @@ namespace GymFlow.InterfazUsuario
             this.lblSaldo = new Label();
             this.dgvMovimientos = new DataGridView();
             this.lblMensaje = new Label();
+            this.btnGuardarPdf = new Button();
+            this.errorProvider = new ErrorProvider(this);
 
             this.lblDni.Location = new Point(20, 23);
             this.lblDni.Size = new Size(40, 20);
@@ -44,6 +53,7 @@ namespace GymFlow.InterfazUsuario
 
             this.txtDni.Location = new Point(70, 20);
             this.txtDni.Size = new Size(120, 20);
+            ValidacionesUI.AplicarSoloDigitos(this.txtDni, 8);
 
             this.btnBuscar.Location = new Point(200, 18);
             this.btnBuscar.Size = new Size(80, 25);
@@ -80,11 +90,19 @@ namespace GymFlow.InterfazUsuario
             this.dgvMovimientos.Columns["colMedioPago"].FillWeight = 90;
             this.dgvMovimientos.Columns["colMotivo"].FillWeight = 130;
             this.dgvMovimientos.Columns["colImporte"].FillWeight = 80;
-            this.dgvMovimientos.Columns["colImporte"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+            EstiloGrillaUI.Aplicar(this.dgvMovimientos, "colImporte");
+            this.dgvMovimientos.MultiSelect = false;
+            this.dgvMovimientos.SelectionChanged += new EventHandler(this.dgvMovimientos_SelectionChanged);
 
-            this.lblMensaje.Location = new Point(20, 390);
-            this.lblMensaje.Size = new Size(760, 20);
+            this.lblMensaje.Location = new Point(20, 394);
+            this.lblMensaje.Size = new Size(590, 20);
             this.lblMensaje.Text = string.Empty;
+
+            this.btnGuardarPdf.Location = new Point(630, 388);
+            this.btnGuardarPdf.Size = new Size(150, 28);
+            this.btnGuardarPdf.Text = "Guardar PDF";
+            this.btnGuardarPdf.Enabled = false;
+            this.btnGuardarPdf.Click += new EventHandler(this.btnGuardarPdf_Click);
 
             this.Text = "Cuenta corriente";
             this.Size = new Size(820, 470);
@@ -92,6 +110,7 @@ namespace GymFlow.InterfazUsuario
             this.MaximizeBox = false;
             this.StartPosition = FormStartPosition.CenterParent;
             this.AcceptButton = this.btnBuscar;
+            this.Shown += (s, e) => { this.txtDni.Focus(); this.txtDni.SelectAll(); };
 
             this.Controls.Add(this.lblDni);
             this.Controls.Add(this.txtDni);
@@ -100,17 +119,21 @@ namespace GymFlow.InterfazUsuario
             this.Controls.Add(this.lblSaldo);
             this.Controls.Add(this.dgvMovimientos);
             this.Controls.Add(this.lblMensaje);
+            this.Controls.Add(this.btnGuardarPdf);
         }
 
         private void btnBuscar_Click(object sender, EventArgs e)
         {
+            this.errorProvider.Clear();
             LimpiarResultados();
 
             int dni;
 
             if (!ValidacionesDatos.TryParseDni(this.txtDni.Text, out dni))
             {
-                MessageBox.Show("Ingrese un DNI válido.", "Cuenta corriente", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                this.errorProvider.SetError(this.txtDni, "Ingrese un DNI válido de 7 u 8 dígitos.");
+                this.txtDni.SelectAll();
+                this.txtDni.Focus();
                 return;
             }
 
@@ -127,6 +150,7 @@ namespace GymFlow.InterfazUsuario
                     return;
                 }
 
+                _clienteCargado = cliente;
                 this.lblCliente.Text = cliente.Apellido + " " + cliente.Nombre + " (DNI " + cliente.Dni + ")";
 
                 ResumenCuentaCorriente resumen = _cuentaCorrienteServicio.ConsultarCuentaCorriente(cliente.Id);
@@ -138,23 +162,38 @@ namespace GymFlow.InterfazUsuario
                 }
 
                 this.lblSaldo.Text = "Saldo (débitos - créditos): " + resumen.Saldo.ToString("N2");
+                this.lblSaldo.ForeColor = resumen.Saldo > 0m ? EstiloGrillaUI.ColorTextoRojo : EstiloGrillaUI.ColorTextoVerde;
 
-                foreach (Movimiento movimiento in resumen.Movimientos)
+                _movimientosMostrados = resumen.Movimientos
+                    .OrderByDescending(m => m.Fecha)
+                    .ThenByDescending(m => m.Id)
+                    .ToList();
+
+                foreach (Movimiento movimiento in _movimientosMostrados)
                 {
-                    this.dgvMovimientos.Rows.Add(
+                    string tipoMov = movimiento.TipoMovimiento.Nombre;
+                    int idx = this.dgvMovimientos.Rows.Add(
                         movimiento.Fecha.ToString("dd/MM/yyyy"),
-                        movimiento.TipoMovimiento.Nombre,
+                        tipoMov,
                         DescribirComprobante(movimiento.Comprobante),
                         movimiento.Comprobante?.Numero ?? "—",
                         DescribirMedioPago(movimiento.Comprobante),
                         DescribirMotivo(movimiento.Comprobante),
                         movimiento.Importe.ToString("N2"));
+
+                    Color colorTipo = string.Equals(tipoMov, NombresTipoMovimiento.Credito, StringComparison.OrdinalIgnoreCase)
+                        ? EstiloGrillaUI.ColorTextoVerde
+                        : EstiloGrillaUI.ColorTextoRojo;
+                    this.dgvMovimientos.Rows[idx].Cells["colTipo"].Style.ForeColor = colorTipo;
+                    this.dgvMovimientos.Rows[idx].Cells["colImporte"].Style.ForeColor = colorTipo;
                 }
 
                 if (resumen.Movimientos.Count == 0)
                 {
                     this.lblMensaje.Text = "La cuenta corriente no tiene movimientos.";
                 }
+
+                ActualizarEstadoGuardarPdf();
             }
             catch (Exception ex)
             {
@@ -171,10 +210,51 @@ namespace GymFlow.InterfazUsuario
 
         private void LimpiarResultados()
         {
+            _clienteCargado = null;
+            _movimientosMostrados.Clear();
             this.lblCliente.Text = string.Empty;
             this.lblSaldo.Text = string.Empty;
             this.lblMensaje.Text = string.Empty;
             this.dgvMovimientos.Rows.Clear();
+            this.btnGuardarPdf.Enabled = false;
+        }
+
+        private Movimiento MovimientoSeleccionado()
+        {
+            if (this.dgvMovimientos.CurrentRow == null)
+            {
+                return null;
+            }
+
+            int idx = this.dgvMovimientos.CurrentRow.Index;
+            if (idx < 0 || idx >= _movimientosMostrados.Count)
+            {
+                return null;
+            }
+
+            return _movimientosMostrados[idx];
+        }
+
+        private void ActualizarEstadoGuardarPdf()
+        {
+            Movimiento mov = MovimientoSeleccionado();
+            this.btnGuardarPdf.Enabled = _clienteCargado != null && mov != null && mov.Comprobante != null;
+        }
+
+        private void dgvMovimientos_SelectionChanged(object sender, EventArgs e)
+        {
+            ActualizarEstadoGuardarPdf();
+        }
+
+        private void btnGuardarPdf_Click(object sender, EventArgs e)
+        {
+            Movimiento mov = MovimientoSeleccionado();
+            if (_clienteCargado == null || mov == null || mov.Comprobante == null)
+            {
+                return;
+            }
+
+            ExportadorPdfUI.GuardarComprobantePdf(this, mov.Comprobante, _clienteCargado);
         }
 
         private string DescribirComprobante(Comprobante comprobante)
@@ -198,7 +278,7 @@ namespace GymFlow.InterfazUsuario
                 tipo = "Ajuste de cuenta";
             }
 
-            return tipo + " " + comprobante.Numero;
+            return tipo;
         }
 
         private string DescribirMotivo(Comprobante comprobante)

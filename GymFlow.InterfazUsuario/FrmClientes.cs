@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace GymFlow.InterfazUsuario
 {
-    public class FrmClientes : Form
+    public class FrmClientes : FrmBase
     {
         private readonly ClienteServicio _clienteServicio;
 
@@ -121,6 +121,7 @@ namespace GymFlow.InterfazUsuario
 
             this.txtFiltroDni.Location = new Point(260, 18);
             this.txtFiltroDni.Size = new Size(130, 20);
+            ValidacionesUI.AplicarSoloDigitos(this.txtFiltroDni, 8);
             this.txtFiltroDni.TextChanged += new EventHandler(this.Filtros_Changed);
 
             this.btnLimpiarFiltros.Location = new Point(608, 16);
@@ -162,12 +163,17 @@ namespace GymFlow.InterfazUsuario
             this.dgvClientes.Columns.Add("colTelefono", "Teléfono");
             this.dgvClientes.Columns.Add("colEstado", "Estado cuota");
             this.dgvClientes.Columns.Add("colVencimiento", "Vencimiento");
+            EstiloGrillaUI.Aplicar(this.dgvClientes, "colDni");
             this.dgvClientes.SelectionChanged += new EventHandler(this.dgvClientes_SelectionChanged);
 
             AgregarCampo(this.lblDni, this.txtDni, "DNI:", 20, 332);
             AgregarCampo(this.lblNombre, this.txtNombre, "Nombre:", 20, 362);
             AgregarCampo(this.lblApellido, this.txtApellido, "Apellido:", 380, 332);
             AgregarCampo(this.lblTelefono, this.txtTelefono, "Teléfono:", 380, 362);
+            ValidacionesUI.AplicarSoloDigitos(this.txtDni, 8);
+            ValidacionesUI.AplicarSoloLetras(this.txtNombre, ValidacionesDatos.LongitudMaximaNombre);
+            ValidacionesUI.AplicarSoloLetras(this.txtApellido, ValidacionesDatos.LongitudMaximaNombre);
+            ValidacionesUI.AplicarTelefono(this.txtTelefono);
 
             this.btnAlta.Location = new Point(20, 398);
             this.btnAlta.Size = new Size(100, 30);
@@ -298,7 +304,20 @@ namespace GymFlow.InterfazUsuario
                     vencimiento = estado.CuotaCliente.FechaVencimiento.Value.ToString("dd/MM/yyyy");
                 }
 
-                this.dgvClientes.Rows.Add(c.Dni, c.Apellido, c.Nombre, c.Telefono, estadoTexto, vencimiento);
+                int rowIdx = this.dgvClientes.Rows.Add(c.Dni, c.Apellido, c.Nombre, c.Telefono, estadoTexto, vencimiento);
+                DataGridViewCell celdaEstado = this.dgvClientes.Rows[rowIdx].Cells["colEstado"];
+                if (estadoTexto == EstadosCliente.Activo)
+                {
+                    celdaEstado.Style.ForeColor = EstiloGrillaUI.ColorTextoVerde;
+                }
+                else if (estadoTexto == EstadosCliente.Vencido)
+                {
+                    celdaEstado.Style.ForeColor = EstiloGrillaUI.ColorTextoRojo;
+                }
+                else
+                {
+                    celdaEstado.Style.ForeColor = EstiloGrillaUI.ColorTextoAmbar;
+                }
             }
 
             this.lblResumen.Text = "Mostrando " + _estadosMostrados.Count + " de " + _estadosClientes.Count + " clientes";

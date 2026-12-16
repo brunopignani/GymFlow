@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace GymFlow.InterfazUsuario
 {
-    public class FrmGrupos : Form
+    public class FrmGrupos : FrmBase
     {
         private sealed class ItemGrupo
         {
@@ -128,6 +128,7 @@ namespace GymFlow.InterfazUsuario
             this.dgvGrupos.Columns.Add("colEstado", "Estado");
             this.dgvGrupos.Columns.Add("colAcciones", "Acciones");
             this.dgvGrupos.Columns.Add("colSubgrupos", "Subgrupos");
+            EstiloGrillaUI.Aplicar(this.dgvGrupos, "colAcciones", "colSubgrupos");
             this.dgvGrupos.SelectionChanged += new EventHandler(this.dgvGrupos_SelectionChanged);
 
             this.lblNombre.Location = new Point(20, 243);
@@ -136,6 +137,7 @@ namespace GymFlow.InterfazUsuario
 
             this.txtNombre.Location = new Point(105, 240);
             this.txtNombre.Size = new Size(220, 20);
+            ValidacionesUI.AplicarNormalizacionTexto(this.txtNombre, 100);
 
             this.lblDescripcion.Location = new Point(345, 243);
             this.lblDescripcion.Size = new Size(80, 20);
@@ -143,6 +145,7 @@ namespace GymFlow.InterfazUsuario
 
             this.txtDescripcion.Location = new Point(430, 240);
             this.txtDescripcion.Size = new Size(390, 20);
+            ValidacionesUI.AplicarNormalizacionTexto(this.txtDescripcion, 250);
 
             this.btnAlta.Location = new Point(20, 275);
             this.btnAlta.Size = new Size(95, 28);

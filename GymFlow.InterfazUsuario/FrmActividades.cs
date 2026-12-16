@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace GymFlow.InterfazUsuario
 {
-    public class FrmActividades : Form
+    public class FrmActividades : FrmBase
     {
         private readonly ActividadServicio _actividadServicio;
         private readonly InscripcionServicio _inscripcionServicio;
@@ -43,6 +43,7 @@ namespace GymFlow.InterfazUsuario
         private DataGridView dgvInscriptos;
         private Label lblInscriptosResumen;
         private Button btnDesinscribir;
+        private ErrorProvider errorProvider;
 
         public FrmActividades(ActividadServicio actividadServicio, InscripcionServicio inscripcionServicio)
         {
@@ -101,6 +102,7 @@ namespace GymFlow.InterfazUsuario
             this.dgvInscriptos = new DataGridView();
             this.lblInscriptosResumen = new Label();
             this.btnDesinscribir = new Button();
+            this.errorProvider = new ErrorProvider(this);
 
             // Filtros de actividades
             this.lblFiltroNombreAct.Location = new Point(20, 21);
@@ -117,6 +119,7 @@ namespace GymFlow.InterfazUsuario
 
             this.txtFiltroCapacidad.Location = new Point(370, 18);
             this.txtFiltroCapacidad.Size = new Size(60, 20);
+            ValidacionesUI.AplicarSoloDigitos(this.txtFiltroCapacidad, 3);
             this.txtFiltroCapacidad.TextChanged += new EventHandler(this.FiltrosActividades_Changed);
 
             this.btnLimpiarFiltrosAct.Location = new Point(480, 16);
@@ -134,6 +137,7 @@ namespace GymFlow.InterfazUsuario
             this.dgvActividades.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             this.dgvActividades.Columns.Add("colNombre", "Actividad");
             this.dgvActividades.Columns.Add("colCapacidad", "Capacidad");
+            EstiloGrillaUI.Aplicar(this.dgvActividades, "colCapacidad");
             this.dgvActividades.SelectionChanged += new EventHandler(this.dgvActividades_SelectionChanged);
 
             // Campos de edición
@@ -142,12 +146,14 @@ namespace GymFlow.InterfazUsuario
             this.lblNombre.Text = "Nombre:";
             this.txtNombre.Location = new Point(90, 228);
             this.txtNombre.Size = new Size(220, 20);
+            ValidacionesUI.AplicarNormalizacionTexto(this.txtNombre, 100);
 
             this.lblCupo.Location = new Point(330, 231);
             this.lblCupo.Size = new Size(65, 20);
             this.lblCupo.Text = "Capacidad:";
             this.txtCupo.Location = new Point(400, 228);
             this.txtCupo.Size = new Size(60, 20);
+            ValidacionesUI.AplicarSoloDigitos(this.txtCupo, 2);
 
             // Botones de gestión de actividades
             this.btnAlta.Location = new Point(20, 263);
@@ -183,6 +189,7 @@ namespace GymFlow.InterfazUsuario
 
             this.txtFiltroInsDni.Location = new Point(56, 336);
             this.txtFiltroInsDni.Size = new Size(110, 20);
+            ValidacionesUI.AplicarSoloDigitos(this.txtFiltroInsDni, 8);
             this.txtFiltroInsDni.TextChanged += new EventHandler(this.FiltrosInscriptos_Changed);
 
             this.lblFiltroInsNombre.Location = new Point(180, 339);
@@ -209,6 +216,7 @@ namespace GymFlow.InterfazUsuario
             this.dgvInscriptos.Columns.Add("colApellido", "Apellido");
             this.dgvInscriptos.Columns.Add("colNombreIns", "Nombre");
             this.dgvInscriptos.Columns.Add("colFechaIns", "Fecha inscripción");
+            EstiloGrillaUI.Aplicar(this.dgvInscriptos, "colDni");
 
             this.lblInscriptosResumen.Location = new Point(20, 542);
             this.lblInscriptosResumen.Size = new Size(430, 20);
@@ -316,7 +324,9 @@ namespace GymFlow.InterfazUsuario
                 }
             }
 
-            _actividadesMostradas = consulta.ToList();
+            _actividadesMostradas = consulta
+                .OrderBy(a => a.Nombre)
+                .ToList();
 
             foreach (Actividad actividad in _actividadesMostradas)
             {
@@ -380,7 +390,10 @@ namespace GymFlow.InterfazUsuario
                         || (i.Cliente.Apellido != null && i.Cliente.Apellido.IndexOf(filtroNombre, StringComparison.OrdinalIgnoreCase) >= 0)));
             }
 
-            _inscripcionesMostradas = consulta.ToList();
+            _inscripcionesMostradas = consulta
+                .OrderBy(i => i.Cliente != null ? i.Cliente.Apellido : string.Empty)
+                .ThenBy(i => i.Cliente != null ? i.Cliente.Nombre : string.Empty)
+                .ToList();
 
             foreach (Inscripcion ins in _inscripcionesMostradas)
             {
@@ -406,6 +419,7 @@ namespace GymFlow.InterfazUsuario
 
         private void LimpiarCampos()
         {
+            this.errorProvider.Clear();
             this.txtNombre.Text = string.Empty;
             this.txtCupo.Text = string.Empty;
         }
@@ -429,15 +443,26 @@ namespace GymFlow.InterfazUsuario
 
         private bool LeerCampos(Actividad actividad)
         {
-            int cupo;
+            this.errorProvider.Clear();
 
-            if (!int.TryParse(this.txtCupo.Text, out cupo))
+            string nombre = ValidacionesDatos.NormalizarTexto(this.txtNombre.Text);
+            if (string.IsNullOrWhiteSpace(nombre))
             {
-                MessageBox.Show("Ingrese una capacidad numérica.", "Gestionar actividades", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                this.errorProvider.SetError(this.txtNombre, "Ingrese un nombre de actividad obligatorio.");
+            }
+
+            int cupo;
+            if (!int.TryParse((this.txtCupo.Text ?? string.Empty).Trim(), out cupo) || cupo < 1 || cupo > ActividadServicio.CapacidadMaximaPermitida)
+            {
+                this.errorProvider.SetError(this.txtCupo, "Ingrese una capacidad numérica entre 1 y " + ActividadServicio.CapacidadMaximaPermitida + ".");
+            }
+
+            if (this.errorProvider.GetError(this.txtNombre).Length > 0 || this.errorProvider.GetError(this.txtCupo).Length > 0)
+            {
                 return false;
             }
 
-            actividad.Nombre = this.txtNombre.Text.Trim();
+            actividad.Nombre = nombre;
             actividad.CapacidadMaxima = cupo;
             return true;
         }

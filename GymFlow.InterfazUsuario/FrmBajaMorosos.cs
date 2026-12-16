@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 namespace GymFlow.InterfazUsuario
 {
-    public class FrmBajaMorosos : Form
+    public class FrmBajaMorosos : FrmBase
     {
         private readonly InscripcionServicio _inscripcionServicio;
 
